@@ -806,6 +806,14 @@
             <span>Antecedentes, declaración de salud (a-h), emergencia y firmas Entrega / Recibe en PDF Oficio</span>
           </div>
         </button>
+
+        <button type="button" id="btnOpenActaEntrega" class="share-option acta-choice-btn">
+          <div class="opt-icon">📋</div>
+          <div class="opt-info">
+            <strong>Acta de Entrega</strong>
+            <span>Antecedentes, verificación huella, detalle causa, especies, foto carnet opcional y firmas en PDF Oficio</span>
+          </div>
+        </button>
       </div>
     </div>
   </div>
@@ -1059,6 +1067,269 @@
                   <div class="salud-opt-name acta-editable" id="saludRecibeNombre" contenteditable="true" spellcheck="false" data-placeholder="Grado y Nombre (opcional)"></div>
                   <div class="salud-sig-role">RECIBE</div>
                   <div class="salud-sig-sub">(Nombre, Grado y Firma)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== ACTA VIRTUAL DE ENTREGA (SOLO HOJA OFICIAL) ======================== -->
+  <div id="entregaOverlay" class="acta-overlay hidden" role="dialog" aria-modal="true" aria-label="Acta de Entrega">
+    <header class="acta-topbar no-print">
+      <button type="button" id="btnEntregaClose" class="acta-top-btn acta-back-btn">← Volver</button>
+      <div class="acta-top-actions">
+        <button type="button" id="btnEntregaSendPdf" class="acta-top-btn acta-wa-btn">Enviar PDF</button>
+        <button type="button" id="btnEntregaDownloadPdf" class="acta-top-btn">Descargar PDF</button>
+        <button type="button" id="btnEntregaPrint" class="acta-top-btn">Imprimir</button>
+      </div>
+    </header>
+
+    <div class="acta-scroll-area">
+      <div class="acta-page-scaler" id="entregaPageScaler">
+        <article class="acta-word-page entrega-word-page" id="entregaWordPage">
+          <div class="acta-doc-content entrega-doc-content">
+            <!-- Recuadro opcional Foto Carnet (si no hay foto, no aparece al imprimir ni en PDF) -->
+            <div class="entrega-photo-box" id="entregaPhotoBox" title="Toque para agregar foto tamaño carnet (opcional)">
+              <input type="file" id="entregaPhotoInput" accept="image/*" class="hidden" aria-label="Seleccionar foto carnet" />
+              <img id="entregaPhotoImg" class="entrega-photo-img hidden" alt="Foto carnet" />
+              <button type="button" id="btnEntregaSelectPhoto" class="entrega-photo-placeholder no-print">
+                <span>Foto Carnet</span>
+                <small>(Opcional)</small>
+              </button>
+              <button type="button" id="btnEntregaRemovePhoto" class="entrega-photo-remove no-print hidden" title="Quitar foto">✕</button>
+            </div>
+
+            <!-- Encabezado institucional -->
+            <div class="entrega-header">
+              <div class="entrega-header-block">
+                <div class="entrega-inst">POLICÍA DE INVESTIGACIONES DE CHILE</div>
+                <div class="entrega-unit">Brigada Investigación Criminal San Javier</div>
+              </div>
+            </div>
+
+            <!-- Título principal -->
+            <h2 class="entrega-main-title"><span>ACTA DE ENTREGA DE <span id="entregaTipoTitulo">ARRESTADO</span></span></h2>
+
+            <!-- Sección 1: ANTECEDENTES -->
+            <div class="entrega-subhead">ANTECEDENTES DEL <span id="entregaTipoAntecedentes">ARRESTADO</span></div>
+
+            <table class="entrega-table entrega-table-2col" aria-label="Antecedentes de identificación">
+              <colgroup>
+                <col class="ent-col-lbl" />
+                <col class="ent-col-val" />
+              </colgroup>
+              <tbody>
+                <tr>
+                  <th>NOMBRES</th>
+                  <td class="acta-editable" id="entregaNombres" contenteditable="true" spellcheck="false"></td>
+                </tr>
+                <tr>
+                  <th>APELLIDOS</th>
+                  <td class="acta-editable" id="entregaApellidos" contenteditable="true" spellcheck="false"></td>
+                </tr>
+                <tr>
+                  <th>TIPO DOC. IDENTIFICACIÓN</th>
+                  <td class="salud-cell-select">
+                    <select id="entregaTipoDoc" class="salud-inline-select salud-bold-select" aria-label="Tipo de documento">
+                      <option value="CÉDULA DE IDENTIDAD">CÉDULA DE IDENTIDAD</option>
+                      <option value="PASAPORTE">PASAPORTE</option>
+                      <option value="SIN DOCUMENTO">SIN DOCUMENTO</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <th>N° DOC. IDENTIFICACIÓN</th>
+                  <td class="acta-editable" id="entregaNumDoc" contenteditable="true" spellcheck="false"></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Verificación de identidad -->
+            <div class="entrega-verif-block">
+              <div class="entrega-verif-label">VERIFICACION DE IDENTIDAD</div>
+              <div class="entrega-verif-options">
+                <span class="entrega-check-opt" data-entrega-q="verificacion" data-entrega-val="lector" role="button" tabindex="0">
+                  <span class="entrega-box" id="entregaBox_verificacion_lector"></span>
+                  <span class="entrega-check-text">LECTOR DE HUELLA DACTILAR</span>
+                </span>
+                <span class="entrega-check-opt" data-entrega-q="verificacion" data-entrega-val="toma" role="button" tabindex="0">
+                  <span class="entrega-box" id="entregaBox_verificacion_toma">X</span>
+                  <span class="entrega-check-text">TOMA HUELLA DACTILAR</span>
+                </span>
+                <span class="entrega-check-opt" data-entrega-q="verificacion" data-entrega-val="no_verificada" role="button" tabindex="0">
+                  <span class="entrega-box" id="entregaBox_verificacion_no_verificada"></span>
+                  <span class="entrega-check-text">NO VERIFICADA</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Tabla 2: Datos personales -->
+            <table class="entrega-table entrega-table-2col" aria-label="Datos personales">
+              <colgroup>
+                <col class="ent-col-lbl" />
+                <col class="ent-col-val" />
+              </colgroup>
+              <tbody>
+                <tr>
+                  <th>SEXO</th>
+                  <td class="salud-cell-select">
+                    <select id="entregaSexo" class="salud-inline-select salud-bold-select" aria-label="Sexo">
+                      <option value="">SELECCIONAR</option>
+                      <option value="MASCULINO">MASCULINO</option>
+                      <option value="FEMENINO">FEMENINO</option>
+                      <option value="OTRO">OTRO</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <th>EDAD</th>
+                  <td class="acta-editable" id="entregaEdad" contenteditable="true" spellcheck="false"></td>
+                </tr>
+                <tr>
+                  <th>FECHA DE NACIMIENTO</th>
+                  <td class="acta-editable" id="entregaFechaNac" contenteditable="true" spellcheck="false"></td>
+                </tr>
+                <tr>
+                  <th>NACIONALIDAD</th>
+                  <td class="acta-editable" id="entregaNacionalidad" contenteditable="true" spellcheck="false"></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Lee y escribe -->
+            <div class="entrega-lee-row">
+              <div class="entrega-lee-label">LEE Y ESCRIBE</div>
+              <div class="entrega-lee-options">
+                <span class="entrega-check-opt" data-entrega-q="leeEscribe" data-entrega-val="SI" role="button" tabindex="0">
+                  <span>SI</span>
+                  <span class="entrega-box entrega-box-lg" id="entregaBox_leeEscribe_SI"></span>
+                </span>
+                <span class="entrega-check-opt" data-entrega-q="leeEscribe" data-entrega-val="NO" role="button" tabindex="0">
+                  <span>NO</span>
+                  <span class="entrega-box entrega-box-lg" id="entregaBox_leeEscribe_NO"></span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Sección 2: DETALLE -->
+            <div class="entrega-subhead entrega-subhead-lg">DETALLE:</div>
+            <table class="entrega-table entrega-table-detalle" aria-label="Detalle del procedimiento">
+              <colgroup>
+                <col class="ent-det-1" />
+                <col class="ent-det-2" />
+                <col class="ent-det-3" />
+              </colgroup>
+              <tbody>
+                <tr>
+                  <td class="ent-inline-cell">
+                    <span class="ent-inline-lbl">N° PARTE:</span>
+                    <span class="ent-inline-val acta-editable" id="entregaNParte" contenteditable="true" spellcheck="false"></span>
+                  </td>
+                  <td colspan="2" class="ent-inline-cell">
+                    <span class="ent-inline-lbl">TRIBUNAL :</span>
+                    <span class="ent-inline-val acta-editable" id="entregaTribunal" contenteditable="true" spellcheck="false"></span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="ent-inline-cell">
+                    <span class="ent-inline-lbl">CAUSA</span>
+                    <span class="ent-inline-val acta-editable" id="entregaCausa" contenteditable="true" spellcheck="false"></span>
+                  </td>
+                  <td colspan="2" class="ent-inline-cell">
+                    <span class="ent-inline-lbl">RIT</span>
+                    <span class="ent-inline-val acta-editable" id="entregaRit" contenteditable="true" spellcheck="false"></span>
+                  </td>
+                </tr>
+                <tr>
+                  <th>DELITO O FALTA</th>
+                  <td colspan="2" class="acta-editable" id="entregaDelito" contenteditable="true" spellcheck="false"></td>
+                </tr>
+                <tr>
+                  <th>UNIDAD POLICIAL</th>
+                  <td colspan="2" class="acta-editable" id="entregaUnidad" contenteditable="true" spellcheck="false">BICRIM SAN JAVIER</td>
+                </tr>
+                <tr>
+                  <th>FECHA DE ENTREGA</th>
+                  <td class="acta-editable" id="entregaFecha" contenteditable="true" spellcheck="false"></td>
+                  <td class="ent-inline-cell">
+                    <span class="ent-inline-lbl">HORA:</span>
+                    <span class="ent-inline-val acta-editable" id="entregaHora" contenteditable="true" spellcheck="false"></span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Sección 3: DETALLE ESPECIES -->
+            <div class="entrega-subhead entrega-especies-head">DETALLE ESPECIES:</div>
+            <table class="entrega-table entrega-table-especies" aria-label="Detalle de especies">
+              <colgroup>
+                <col class="ent-esp-num" />
+                <col class="ent-esp-desc" />
+              </colgroup>
+              <tbody id="entregaEspeciesBody">
+                <tr>
+                  <td class="ent-esp-c acta-editable" id="entEspNum1" contenteditable="true" spellcheck="false"></td>
+                  <td class="ent-esp-d acta-editable" id="entEspDesc1" contenteditable="true" spellcheck="false" data-placeholder="Toque para detallar especies..."></td>
+                </tr>
+                <tr>
+                  <td class="ent-esp-c acta-editable" id="entEspNum2" contenteditable="true" spellcheck="false"></td>
+                  <td class="ent-esp-d acta-editable" id="entEspDesc2" contenteditable="true" spellcheck="false"></td>
+                </tr>
+                <tr>
+                  <td class="ent-esp-c acta-editable" id="entEspNum3" contenteditable="true" spellcheck="false"></td>
+                  <td class="ent-esp-d acta-editable" id="entEspDesc3" contenteditable="true" spellcheck="false"></td>
+                </tr>
+                <tr>
+                  <td class="ent-esp-c acta-editable" id="entEspNum4" contenteditable="true" spellcheck="false"></td>
+                  <td class="ent-esp-d acta-editable" id="entEspDesc4" contenteditable="true" spellcheck="false"></td>
+                </tr>
+                <tr>
+                  <td class="ent-esp-c acta-editable" id="entEspNum5" contenteditable="true" spellcheck="false"></td>
+                  <td class="ent-esp-d acta-editable" id="entEspDesc5" contenteditable="true" spellcheck="false"></td>
+                </tr>
+                <tr>
+                  <td class="ent-esp-c acta-editable" id="entEspNum6" contenteditable="true" spellcheck="false"></td>
+                  <td class="ent-esp-d acta-editable" id="entEspDesc6" contenteditable="true" spellcheck="false"></td>
+                </tr>
+                <tr>
+                  <td class="ent-esp-c acta-editable" id="entEspNum7" contenteditable="true" spellcheck="false"></td>
+                  <td class="ent-esp-d acta-editable" id="entEspDesc7" contenteditable="true" spellcheck="false"></td>
+                </tr>
+                <tr>
+                  <td class="ent-esp-c acta-editable" id="entEspNum8" contenteditable="true" spellcheck="false"></td>
+                  <td class="ent-esp-d acta-editable" id="entEspDesc8" contenteditable="true" spellcheck="false"></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Sección 4: Firmas ENTREGA y RECIBE -->
+            <div class="entrega-signatures-area">
+              <div class="salud-sig-bottom-grid">
+                <div class="salud-sig-col">
+                  <div class="salud-sig-block" data-acta-sign="entrega_entrega" role="button" tabindex="0" title="Toque para firmar">
+                    <div class="salud-sig-line-wrap">
+                      <span class="acta-sig-hint no-print">Toque para firmar</span>
+                      <img id="entregaSigEntrega" class="salud-sig-img" alt="" hidden />
+                    </div>
+                  </div>
+                  <div class="salud-sig-role"><strong>ENTREGA</strong></div>
+                  <div class="salud-sig-sub">(Nombre, Grado y Firma)</div>
+                  <div class="salud-opt-name acta-editable" id="entregaEntregaNombre" contenteditable="true" spellcheck="false" data-placeholder="Grado y Nombre funcionario"></div>
+                </div>
+
+                <div class="salud-sig-col">
+                  <div class="salud-sig-block" data-acta-sign="entrega_recibe" role="button" tabindex="0" title="Toque para firmar">
+                    <div class="salud-sig-line-wrap">
+                      <span class="acta-sig-hint no-print">Toque para firmar</span>
+                      <img id="entregaSigRecibe" class="salud-sig-img" alt="" hidden />
+                    </div>
+                  </div>
+                  <div class="salud-sig-role"><strong>RECIBE</strong></div>
+                  <div class="salud-sig-sub">(Nombre, Grado y Firma)</div>
+                  <div class="salud-opt-name acta-editable" id="entregaRecibeNombre" contenteditable="true" spellcheck="false" data-placeholder="Grado y Nombre quien recibe"></div>
                 </div>
               </div>
             </div>

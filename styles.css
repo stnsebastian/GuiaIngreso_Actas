@@ -1999,3 +1999,349 @@ textarea.is-reorpe {
     content: none !important;
   }
 }
+
+
+/* ==================== ACTA VIRTUAL DE ENTREGA (HOJA OFICIAL) ==================== */
+.entrega-word-page {
+  font-size: 9.2pt;
+  line-height: 1.25;
+}
+
+.entrega-doc-content {
+  position: relative;
+  min-height: 300mm;
+}
+
+/* Recuadro opcional Foto Carnet (31 x 35.5 mm) */
+.entrega-photo-box {
+  position: absolute;
+  top: 0;
+  right: 4mm;
+  width: 30mm;
+  height: 34.5mm;
+  border: 1px dashed rgba(100, 116, 139, 0.55);
+  background: rgba(37, 99, 235, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.entrega-photo-box.has-photo {
+  border: 0.7pt solid #000000;
+  background: #ffffff;
+}
+
+.entrega-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2pt;
+  cursor: pointer;
+  font-family: Arial, Helvetica, sans-serif;
+  text-align: center;
+}
+
+.entrega-photo-placeholder span {
+  font-size: 8pt;
+  font-weight: 700;
+}
+
+.entrega-photo-placeholder small {
+  font-size: 7pt;
+  color: #94a3b8;
+}
+
+.entrega-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  cursor: pointer;
+}
+
+.entrega-photo-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 19px;
+  height: 19px;
+  border-radius: 4px;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  background: rgba(255, 255, 255, 0.92);
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.entrega-header {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 1mm;
+}
+
+.entrega-header-block {
+  display: inline-block;
+  text-align: center;
+}
+
+.entrega-inst {
+  font-size: 11pt;
+  font-weight: 700;
+  color: #000000;
+}
+
+.entrega-unit {
+  font-size: 9.4pt;
+  font-weight: 700;
+  color: #222222;
+  margin-top: 1.5pt;
+}
+
+.entrega-main-title {
+  margin: 8mm 0 11mm;
+  text-align: center;
+  font-size: 11pt;
+  font-weight: 700;
+  color: #000000;
+}
+
+.entrega-main-title > span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.entrega-subhead {
+  font-size: 9.2pt;
+  font-weight: 700;
+  margin: 0 0 3.5pt;
+  text-transform: uppercase;
+  color: #000000;
+}
+
+.entrega-subhead-lg {
+  font-size: 10.6pt;
+}
+
+.entrega-especies-head {
+  margin-top: 12pt;
+}
+
+.entrega-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 9pt;
+  color: #000000;
+}
+
+.entrega-table th,
+.entrega-table td {
+  border: 0.75pt solid #000000;
+  padding: 3.6pt 5pt;
+  vertical-align: middle;
+  text-align: left;
+  word-break: break-word;
+}
+
+.entrega-table th {
+  font-weight: 700;
+  background: #ffffff;
+}
+
+.entrega-table-2col td {
+  font-weight: 700;
+  text-transform: uppercase;
+  min-height: 18pt;
+}
+
+.ent-col-lbl { width: 33.2%; }
+.ent-col-val { width: 66.8%; }
+
+.entrega-verif-block {
+  display: flex;
+  align-items: center;
+  margin: 8pt 0 7pt;
+}
+
+.entrega-verif-label {
+  width: 33.2%;
+  padding-left: 4pt;
+  font-size: 8.6pt;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.entrega-verif-options {
+  width: 66.8%;
+  display: flex;
+  flex-direction: column;
+  gap: 3.5pt;
+}
+
+.entrega-check-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 9pt;
+  cursor: pointer;
+  user-select: none;
+  width: fit-content;
+}
+
+.entrega-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18pt;
+  height: 14pt;
+  border: 0.8pt solid #000000;
+  background: #ffffff;
+  font-weight: 700;
+  font-size: 10pt;
+  line-height: 1;
+  color: #000000;
+}
+
+.entrega-box-lg {
+  width: 21pt;
+  height: 16pt;
+}
+
+.entrega-check-text {
+  font-size: 8.6pt;
+  font-weight: 700;
+}
+
+.entrega-lee-row {
+  display: flex;
+  align-items: center;
+  margin: 7pt 0 11pt;
+}
+
+.entrega-lee-label {
+  width: 33.2%;
+  padding-left: 4pt;
+  font-size: 9pt;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.entrega-lee-options {
+  width: 66.8%;
+  display: flex;
+  align-items: center;
+  gap: 64pt;
+  padding-left: 6pt;
+}
+
+.ent-det-1 { width: 33.2%; }
+.ent-det-2 { width: 31.3%; }
+.ent-det-3 { width: 35.5%; }
+
+.entrega-table-detalle th,
+.entrega-table-detalle td {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ent-inline-lbl {
+  font-weight: 700;
+  margin-right: 4pt;
+  white-space: nowrap;
+}
+
+.ent-inline-val {
+  display: inline-block;
+  min-width: 36pt;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ent-esp-num { width: 6.5%; }
+.ent-esp-desc { width: 93.5%; }
+
+.entrega-table-especies td {
+  height: 16.5pt;
+  padding: 2.5pt 4pt;
+  font-size: 8.8pt;
+  text-transform: uppercase;
+}
+
+.ent-esp-c {
+  text-align: center !important;
+  font-weight: 700;
+}
+
+.ent-esp-d:empty::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  font-style: italic;
+  text-transform: none;
+  font-size: 8pt;
+}
+
+.entrega-signatures-area {
+  margin-top: auto;
+  padding-top: 22pt;
+}
+
+@media print {
+  body.printing-entrega #printDocument,
+  body.printing-entrega #actaOverlay,
+  body.printing-entrega #saludOverlay {
+    display: none !important;
+  }
+
+  body.printing-entrega #entregaOverlay {
+    display: block !important;
+    position: static !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  body.printing-entrega .acta-scroll-area {
+    display: block !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.printing-entrega .acta-page-scaler {
+    transform: none !important;
+    width: auto !important;
+    height: auto !important;
+  }
+
+  body.printing-entrega .entrega-word-page {
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 0 0 21mm !important;
+    width: 100% !important;
+    min-height: auto !important;
+  }
+
+  body.printing-entrega .entrega-photo-box:not(.has-photo) {
+    display: none !important;
+  }
+
+  body.printing-entrega .salud-inline-select {
+    background-image: none !important;
+    padding-right: 4pt !important;
+  }
+
+  body.printing-entrega .acta-sig-hint,
+  body.printing-entrega .salud-opt-name:empty::before,
+  body.printing-entrega .ent-esp-d:empty::before {
+    display: none !important;
+    content: none !important;
+  }
+}
