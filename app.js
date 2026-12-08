@@ -1942,8 +1942,23 @@
   const entregaPhotoBox = document.getElementById('entregaPhotoBox');
   const entregaPhotoInput = document.getElementById('entregaPhotoInput');
   const entregaPhotoImg = document.getElementById('entregaPhotoImg');
+  const entregaPhotoControls = document.getElementById('entregaPhotoControls');
   const btnEntregaSelectPhoto = document.getElementById('btnEntregaSelectPhoto');
+  const btnEntregaAdjustPhoto = document.getElementById('btnEntregaAdjustPhoto');
   const btnEntregaRemovePhoto = document.getElementById('btnEntregaRemovePhoto');
+
+  const photoCropModal = document.getElementById('photoCropModal');
+  const photoCropStage = document.getElementById('photoCropStage');
+  const photoCropCanvas = document.getElementById('photoCropCanvas');
+  const photoCropCtx = photoCropCanvas ? photoCropCanvas.getContext('2d') : null;
+  const photoZoomRange = document.getElementById('photoZoomRange');
+  const btnPhotoZoomOut = document.getElementById('btnPhotoZoomOut');
+  const btnPhotoZoomIn = document.getElementById('btnPhotoZoomIn');
+  const btnPhotoFitCover = document.getElementById('btnPhotoFitCover');
+  const btnPhotoFitContain = document.getElementById('btnPhotoFitContain');
+  const btnPhotoChangeFile = document.getElementById('btnPhotoChangeFile');
+  const btnCancelPhotoCrop = document.getElementById('btnCancelPhotoCrop');
+  const btnApplyPhotoCrop = document.getElementById('btnApplyPhotoCrop');
 
   const entregaEl = {
     tipoTitulo: document.getElementById('entregaTipoTitulo'),
@@ -1974,7 +1989,9 @@
     calidad: 'ARRESTADO',
     verificacion: 'toma', // 'lector' | 'toma' | 'no_verificada' | ''
     leeEscribe: '',       // 'SI' | 'NO' | ''
-    photoDataUrl: ''
+    photoDataUrl: '',
+    photoSourceImg: null,
+    photoCrop: { mode: 'cover', zoom: 1, offsetX: 0, offsetY: 0 }
   };
 
   function renderEntregaChecks() {
@@ -1994,13 +2011,13 @@
       entregaPhotoImg.src = entregaState.photoDataUrl;
       entregaPhotoImg.classList.remove('hidden');
       btnEntregaSelectPhoto?.classList.add('hidden');
-      btnEntregaRemovePhoto?.classList.remove('hidden');
+      entregaPhotoControls?.classList.remove('hidden');
       entregaPhotoBox.classList.add('has-photo');
     } else {
       entregaPhotoImg.removeAttribute('src');
       entregaPhotoImg.classList.add('hidden');
       btnEntregaSelectPhoto?.classList.remove('hidden');
-      btnEntregaRemovePhoto?.classList.add('hidden');
+      entregaPhotoControls?.classList.add('hidden');
       entregaPhotoBox.classList.remove('has-photo');
     }
   }
@@ -2098,34 +2115,77 @@
     document.body.style.overflow = '';
   }
 
+  let cropDraft = { img: null, mode: 'cover', zoom: 1, offsetX: 0, offsetY: 0, dragging: false, lastX: 0, lastY: 0 };
+
+  function getCropDrawMetrics(img, mode, zoom, cw, ch) {
+    const baseScale = mode === 'contain'
+      ? Math.min(cw / img.width, ch / img.height)
+      : Math.max(cw / img.width, ch / img.height);
+    const scale = baseScale * zoom;
+    const drawW = img.width * scale;
+    const drawH = img.height * scale;
+    return { drawW, drawH };
+  }
+
+  function clampCropOffsets() {
+    if (!cropDraft.img || !photoCropCanvas) return;
+    const cw = photoCropCanvas.width;
+    const ch = photoCropCanvas.height;
+    const { drawW, drawH } = getCropDrawMetrics(cropDraft.img, cropDraft.mode, cropDraft.zoom, cw, ch);
+    const maxX = Math.max(0, (drawW - cw) / 2);
+    const maxY = Math.max(0, (drawH - ch) / 2);
+    if (cropDraft.mode === 'cover') {
+      cropDraft.offsetX = Math.min(maxX, Math.max(-maxX, cropDraft.offsetX));
+      cropDraft.offsetY = Math.min(maxY, Math.max(-maxY, cropDraft.offsetY));
+    } else {
+      const limitX = Math.max(cw * 0.45, maxX);
+      const limitY = Math.max(ch * 0.45, maxY);
+      cropDraft.offsetX = Math.min(limitX, Math.max(-limitX, cropDraft.offsetX));
+      cropDraft.offsetY = Math.min(limitY, Math.max(-limitY, cropDraft.offsetY));
+    }
+  }
+
+  function drawPhotoCropCanvas() {
+    if (!photoCropCanvas || !photoCropCtx || !cropDraft.img) return;
+    const cw = photoCropCanvas.width;
+    const ch = photoCropCanvas.height;
+    clampCropOffsets();
+    const { drawW, drawH } = getCropDrawMetrics(cropDraft.img, cropDraft.mode, cropDraft.zoom, cw, ch);
+    const dx = (cw - drawW) / 2 + cropDraft.offsetX;
+    const dy = (ch - drawH) / 2 + cropDraft.offsetY;
+
+    photoCropCtx.fillStyle = '#ffffff';
+    photoCropCtx.fillRect(0, 0, cw, ch);
+    photoCropCtx.imageSmoothingEnabled = true;
+    photoCropCtx.imageSmoothingQuality = 'high';
+    photoCropCtx.drawImage(cropDraft.img, dx, dy, drawW, drawH);
+  }
+
+  function syncCropModeButtons() {
+    btnPhotoFitCover?.classList.toggle('photo-mode-active', cropDraft.mode === 'cover');
+    btnPhotoFitContain?.classList.toggle('photo-mode-active', cropDraft.mode === 'contain');
+    if (photoZoomRange) photoZoomRange.value = String(cropDraft.zoom);
+  }
+
+  function openPhotoCropModal(img, initialCrop = null) {
+    if (!img || !photoCropModal) return;
+    cropDraft.img = img;
+    cropDraft.mode = initialCrop?.mode || 'cover';
+    cropDraft.zoom = initialCrop?.zoom || 1;
+    cropDraft.offsetX = initialCrop?.offsetX || 0;
+    cropDraft.offsetY = initialCrop?.offsetY || 0;
+    syncCropModeButtons();
+    openModal(photoCropModal);
+    requestAnimationFrame(drawPhotoCropCanvas);
+  }
+
   function handleEntregaPhotoFile(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
       const img = new Image();
       img.onload = () => {
-        // Recorte centrado en proporción carnet (30 x 34.5) a 360 x 414 px
-        const tw = 360;
-        const th = 414;
-        const c = document.createElement('canvas');
-        c.width = tw;
-        c.height = th;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, tw, th);
-        const srcRatio = img.width / img.height;
-        const dstRatio = tw / th;
-        let sx = 0, sy = 0, sw = img.width, sh = img.height;
-        if (srcRatio > dstRatio) {
-          sw = img.height * dstRatio;
-          sx = (img.width - sw) / 2;
-        } else {
-          sh = img.width / dstRatio;
-          sy = (img.height - sh) / 2;
-        }
-        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
-        entregaState.photoDataUrl = c.toDataURL('image/jpeg', 0.92);
-        renderEntregaPhoto();
+        openPhotoCropModal(img, { mode: 'cover', zoom: 1, offsetX: 0, offsetY: 0 });
       };
       img.src = ev.target.result;
     };
@@ -2145,9 +2205,23 @@
     btnEntregaDownloadPdf?.addEventListener('click', downloadEntregaPdf);
     btnEntregaSendPdf?.addEventListener('click', shareEntregaPdf);
 
-    // Foto Carnet opcional
+    // Foto Carnet opcional + Ajuste táctil de encuadre y zoom
     btnEntregaSelectPhoto?.addEventListener('click', () => entregaPhotoInput?.click());
-    entregaPhotoImg?.addEventListener('click', () => entregaPhotoInput?.click());
+    btnEntregaAdjustPhoto?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (entregaState.photoSourceImg) {
+        openPhotoCropModal(entregaState.photoSourceImg, entregaState.photoCrop);
+      } else {
+        entregaPhotoInput?.click();
+      }
+    });
+    entregaPhotoImg?.addEventListener('click', () => {
+      if (entregaState.photoSourceImg) {
+        openPhotoCropModal(entregaState.photoSourceImg, entregaState.photoCrop);
+      } else {
+        entregaPhotoInput?.click();
+      }
+    });
     entregaPhotoInput?.addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       if (f) handleEntregaPhotoFile(f);
@@ -2156,7 +2230,90 @@
     btnEntregaRemovePhoto?.addEventListener('click', (e) => {
       e.stopPropagation();
       entregaState.photoDataUrl = '';
+      entregaState.photoSourceImg = null;
+      entregaState.photoCrop = { mode: 'cover', zoom: 1, offsetX: 0, offsetY: 0 };
       renderEntregaPhoto();
+    });
+
+    // Eventos del modal de encuadre táctil
+    if (photoCropStage && photoCropCanvas) {
+      photoCropStage.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        photoCropStage.setPointerCapture(e.pointerId);
+        cropDraft.dragging = true;
+        cropDraft.lastX = e.clientX;
+        cropDraft.lastY = e.clientY;
+      });
+      photoCropStage.addEventListener('pointermove', (e) => {
+        if (!cropDraft.dragging) return;
+        e.preventDefault();
+        const rect = photoCropStage.getBoundingClientRect();
+        const scaleX = photoCropCanvas.width / rect.width;
+        const scaleY = photoCropCanvas.height / rect.height;
+        cropDraft.offsetX += (e.clientX - cropDraft.lastX) * scaleX;
+        cropDraft.offsetY += (e.clientY - cropDraft.lastY) * scaleY;
+        cropDraft.lastX = e.clientX;
+        cropDraft.lastY = e.clientY;
+        drawPhotoCropCanvas();
+      });
+      const stopDrag = () => { cropDraft.dragging = false; };
+      photoCropStage.addEventListener('pointerup', stopDrag);
+      photoCropStage.addEventListener('pointercancel', stopDrag);
+      photoCropStage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.12 : -0.12;
+        cropDraft.zoom = Math.min(3.5, Math.max(1, Number((cropDraft.zoom + delta).toFixed(2))));
+        syncCropModeButtons();
+        drawPhotoCropCanvas();
+      }, { passive: false });
+    }
+
+    photoZoomRange?.addEventListener('input', () => {
+      cropDraft.zoom = parseFloat(photoZoomRange.value) || 1;
+      drawPhotoCropCanvas();
+    });
+    btnPhotoZoomOut?.addEventListener('click', () => {
+      cropDraft.zoom = Math.max(1, Number((cropDraft.zoom - 0.15).toFixed(2)));
+      syncCropModeButtons();
+      drawPhotoCropCanvas();
+    });
+    btnPhotoZoomIn?.addEventListener('click', () => {
+      cropDraft.zoom = Math.min(3.5, Number((cropDraft.zoom + 0.15).toFixed(2)));
+      syncCropModeButtons();
+      drawPhotoCropCanvas();
+    });
+    btnPhotoFitCover?.addEventListener('click', () => {
+      cropDraft.mode = 'cover';
+      cropDraft.zoom = 1;
+      cropDraft.offsetX = 0;
+      cropDraft.offsetY = 0;
+      syncCropModeButtons();
+      drawPhotoCropCanvas();
+    });
+    btnPhotoFitContain?.addEventListener('click', () => {
+      cropDraft.mode = 'contain';
+      cropDraft.zoom = 1;
+      cropDraft.offsetX = 0;
+      cropDraft.offsetY = 0;
+      syncCropModeButtons();
+      drawPhotoCropCanvas();
+    });
+    btnPhotoChangeFile?.addEventListener('click', () => entregaPhotoInput?.click());
+    btnCancelPhotoCrop?.addEventListener('click', () => closeModal(photoCropModal));
+    btnApplyPhotoCrop?.addEventListener('click', () => {
+      if (!cropDraft.img || !photoCropCanvas) return;
+      drawPhotoCropCanvas();
+      entregaState.photoSourceImg = cropDraft.img;
+      entregaState.photoCrop = {
+        mode: cropDraft.mode,
+        zoom: cropDraft.zoom,
+        offsetX: cropDraft.offsetX,
+        offsetY: cropDraft.offsetY
+      };
+      entregaState.photoDataUrl = photoCropCanvas.toDataURL('image/jpeg', 0.94);
+      renderEntregaPhoto();
+      closeModal(photoCropModal);
+      showToast('Foto Carnet aplicada');
     });
 
     // Casillas Verificación de Identidad y Lee/Escribe
@@ -4004,7 +4161,7 @@
 
   function closeModal(modal) {
     modal.classList.add('hidden');
-    const anyOpen = [shareModal, previewModal, historyModal, actasMenuModal, actaSigModal, actaOverlay, saludOverlay, entregaOverlay]
+    const anyOpen = [shareModal, previewModal, historyModal, actasMenuModal, actaSigModal, photoCropModal, actaOverlay, saludOverlay, entregaOverlay]
       .filter(Boolean)
       .some((m) => !m.classList.contains('hidden'));
     if (!anyOpen) {

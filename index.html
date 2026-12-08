@@ -1091,14 +1091,17 @@
         <article class="acta-word-page entrega-word-page" id="entregaWordPage">
           <div class="acta-doc-content entrega-doc-content">
             <!-- Recuadro opcional Foto Carnet (si no hay foto, no aparece al imprimir ni en PDF) -->
-            <div class="entrega-photo-box" id="entregaPhotoBox" title="Toque para agregar foto tamaño carnet (opcional)">
+            <div class="entrega-photo-box" id="entregaPhotoBox" title="Toque para agregar o ajustar foto tamaño carnet (opcional)">
               <input type="file" id="entregaPhotoInput" accept="image/*" class="hidden" aria-label="Seleccionar foto carnet" />
               <img id="entregaPhotoImg" class="entrega-photo-img hidden" alt="Foto carnet" />
               <button type="button" id="btnEntregaSelectPhoto" class="entrega-photo-placeholder no-print">
                 <span>Foto Carnet</span>
                 <small>(Opcional)</small>
               </button>
-              <button type="button" id="btnEntregaRemovePhoto" class="entrega-photo-remove no-print hidden" title="Quitar foto">✕</button>
+              <div class="entrega-photo-controls no-print hidden" id="entregaPhotoControls">
+                <button type="button" id="btnEntregaAdjustPhoto" class="entrega-photo-ctrl" title="Mover o ajustar encuadre de la foto">✥</button>
+                <button type="button" id="btnEntregaRemovePhoto" class="entrega-photo-ctrl entrega-photo-remove-btn" title="Quitar foto">✕</button>
+              </div>
             </div>
 
             <!-- Encabezado institucional -->
@@ -1355,6 +1358,44 @@
         <button type="button" id="btnActaSigClear" class="btn btn-secondary" style="background:#e2e8f0;color:#0b1f3a;">Limpiar</button>
         <button type="button" id="btnActaSigRemove" class="btn btn-secondary hidden" style="background:#fee2e2;color:#b91c1c;">Quitar firma</button>
         <button type="button" id="btnActaSigApply" class="btn btn-whatsapp">Aplicar Firma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL DE ENCUADRE TÁCTIL FOTO CARNET ======================== -->
+  <div id="photoCropModal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="photoCropTitle">
+    <div class="modal-backdrop" data-close-modal="photoCropModal"></div>
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <h3 id="photoCropTitle">Ajustar Foto Carnet</h3>
+        <button type="button" class="close-btn" data-close-modal="photoCropModal" aria-label="Cerrar">&times;</button>
+      </div>
+      <p class="photo-crop-tip">Arrastra la foto con el dedo o mouse para centrarla dentro del cuadro.</p>
+
+      <div class="photo-crop-stage-wrap">
+        <div class="photo-crop-stage" id="photoCropStage">
+          <canvas id="photoCropCanvas" width="360" height="414"></canvas>
+          <div class="photo-crop-guide" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="photo-zoom-row">
+        <span>Zoom:</span>
+        <button type="button" id="btnPhotoZoomOut" class="chip-btn" aria-label="Alejar foto">−</button>
+        <input type="range" id="photoZoomRange" min="1" max="3.5" step="0.02" value="1" />
+        <button type="button" id="btnPhotoZoomIn" class="chip-btn" aria-label="Acercar foto">+</button>
+      </div>
+
+      <div class="photo-fit-modes">
+        <button type="button" id="btnPhotoFitCover" class="chip-btn photo-mode-active">Ajustar y llenar</button>
+        <button type="button" id="btnPhotoFitContain" class="chip-btn">Encajar completa</button>
+        <button type="button" id="btnPhotoChangeFile" class="chip-btn">Cambiar foto</button>
+      </div>
+
+      <div class="acta-sig-modal-actions">
+        <button type="button" id="btnCancelPhotoCrop" class="btn btn-secondary" style="background:#e2e8f0;color:#000000;">Cancelar</button>
+        <button type="button" id="btnApplyPhotoCrop" class="btn btn-whatsapp">Aplicar Foto</button>
       </div>
     </div>
   </div>
