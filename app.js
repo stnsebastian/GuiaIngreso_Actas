@@ -766,7 +766,7 @@
     if (actaSigCanvas && actaSigCtx) {
       actaSigCtx.lineCap = 'round';
       actaSigCtx.lineJoin = 'round';
-      actaSigCtx.strokeStyle = '#0b1f3a';
+      actaSigCtx.strokeStyle = '#000000';
       actaSigCtx.lineWidth = 3.2;
 
       function getPos(e) {
@@ -1647,19 +1647,15 @@
 
     // 5. Título Declaración
     const declTitle = `DECLARACIÓN DE ESTADO DE SALUD DEL ${snap.calidad}`;
-    const declSub = `(DEBE SER ESCRITA DE PUÑO Y LETRA POR EL ${snap.calidad})`;
     const dtW = measurePt(declTitle, 10.4, true);
     const dtX = marginL + (contentW - dtW) / 2;
     ops.push({ type: 'text', x: dtX, y, size: 10.4, bold: true, text: declTitle });
     ops.push({ type: 'line', x1: dtX, y1: y + 2, x2: dtX + dtW, y2: y + 2, lw: 0.95 });
-    y += 13;
-    const dsW = measurePt(declSub, 8.5, true);
-    ops.push({ type: 'text', x: marginL + (contentW - dsW) / 2, y, size: 8.5, bold: true, text: declSub });
-    y += 22;
+    y += 24;
 
-    // 6. YO, ... RUT: ... DECLARO:
+    // 6. YO, ... RUN: ... DECLARO:
     const yoLbl = 'YO,';
-    const rutLbl = ', RUT:';
+    const rutLbl = ', RUN:';
     const yoW = measurePt(yoLbl, 9.2, true);
     const rutLblW = measurePt(rutLbl, 9.2, true);
     const rutLineW = 108;
@@ -1673,14 +1669,12 @@
     ops.push({ type: 'text', x: marginL, y, size: 9.2, bold: true, text: yoLbl });
     ops.push({ type: 'line', x1: nameLineX1, y1: y + 2.2, x2: nameLineX2, y2: y + 2.2, lw: 0.85 });
     if (snap.yoNombre) {
-      const nw = measurePt(snap.yoNombre, 9.2, true);
-      ops.push({ type: 'text', x: nameLineX1 + Math.max(3, (nameLineX2 - nameLineX1 - nw) / 2), y, size: 9.2, bold: true, text: snap.yoNombre });
+      ops.push({ type: 'text', x: nameLineX1 + 3, y, size: 9.2, bold: true, text: snap.yoNombre });
     }
     ops.push({ type: 'text', x: rutLblX, y, size: 9.2, bold: true, text: rutLbl });
     ops.push({ type: 'line', x1: rutLineX1, y1: y + 2.2, x2: rutLineX2, y2: y + 2.2, lw: 0.85 });
     if (snap.yoRut) {
-      const rw = measurePt(snap.yoRut, 9.2, true);
-      ops.push({ type: 'text', x: rutLineX1 + Math.max(3, (rutLineW - rw) / 2), y, size: 9.2, bold: true, text: snap.yoRut });
+      ops.push({ type: 'text', x: rutLineX1 + 3, y, size: 9.2, bold: true, text: snap.yoRut });
     }
     ops.push({ type: 'text', x: rutLineX2 + 2, y, size: 9.2, bold: true, text: ',' });
     y += 15;
@@ -2075,10 +2069,7 @@
     const anioShort = `0${anioFull.slice(-2)}`;
     if (entregaEl.fecha) entregaEl.fecha.textContent = `${dd}.${mesShort}.${anioShort}`;
 
-    const hora = (d.horaHH || d.horaMM)
-      ? `${pad2(d.horaHH || 0)}:${pad2(d.horaMM || 0)}`
-      : `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
-    if (entregaEl.hora) entregaEl.hora.textContent = hora;
+    // HORA: ingreso manual (no se autocompleta)
 
     renderEntregaChecks();
     renderEntregaPhoto();
@@ -2904,7 +2895,7 @@
   function initSignaturePad() {
     sigCtx.lineCap = 'round';
     sigCtx.lineJoin = 'round';
-    sigCtx.strokeStyle = '#0b1f3a';
+    sigCtx.strokeStyle = '#000000';
     sigCtx.lineWidth = 3.2;
 
     function getPos(e) {
