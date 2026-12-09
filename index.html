@@ -413,7 +413,7 @@
             </div>
           </div>
 
-          <div class="field">
+          <div class="field hidden" id="fieldDeudaAlimentos">
             <label for="deudaAlimentos">Deuda Pensión Alimentos ($)</label>
             <div class="currency-input">
               <span class="currency-prefix">$</span>
@@ -630,7 +630,13 @@
 
       <div class="history-toolbar">
         <input type="text" id="historySearch" class="history-search" placeholder="BUSCAR POR NOMBRE, CI, INFOPOL, RUC..." autocapitalize="characters" />
+      </div>
+
+      <div class="history-json-bar">
         <button type="button" id="btnSaveFromHistory" class="chip-btn">Guardar actual</button>
+        <button type="button" id="btnImportJson" class="chip-btn json-import-btn">📥 Importar JSON</button>
+        <button type="button" id="btnExportAllJson" class="chip-btn json-export-btn">📤 Exportar Todo JSON</button>
+        <input type="file" id="importJsonInput" accept=".json,application/json,text/plain" hidden />
       </div>
 
       <div id="historyList" class="history-list"></div>

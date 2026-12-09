@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guia-detenido-san-javier-v41';
+const CACHE_NAME = 'guia-detenido-san-javier-v42';
 const ASSETS = [
   './',
   './index.html',

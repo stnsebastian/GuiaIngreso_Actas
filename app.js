@@ -36,6 +36,7 @@
   const form = document.getElementById('guiaForm');
   const tipoIngresoEl = document.getElementById('tipoIngreso');
   const sec2TitleEl = document.getElementById('sec2Title');
+  const fieldDeudaAlimentos = document.getElementById('fieldDeudaAlimentos');
   const informeArrestadoModal = document.getElementById('informeArrestadoModal');
   const waInformePreview = document.getElementById('waInformePreview');
   const btnSendWaInformeModal = document.getElementById('btnSendWaInformeModal');
@@ -51,6 +52,9 @@
   const btnHistory = document.getElementById('btnHistory');
   const btnSaveHistory = document.getElementById('btnSaveHistory');
   const btnSaveFromHistory = document.getElementById('btnSaveFromHistory');
+  const btnImportJson = document.getElementById('btnImportJson');
+  const btnExportAllJson = document.getElementById('btnExportAllJson');
+  const importJsonInput = document.getElementById('importJsonInput');
   const historyBadge = document.getElementById('historyBadge');
   const historySearch = document.getElementById('historySearch');
   const historyList = document.getElementById('historyList');
@@ -135,6 +139,9 @@
       sec2TitleEl.textContent = isArrestado
         ? '2. Identificación del Arrestado'
         : '2. Identificación del Detenido';
+    }
+    if (fieldDeudaAlimentos) {
+      fieldDeudaAlimentos.classList.toggle('hidden', !isArrestado);
     }
     if (btnSendWaInformeModal) {
       btnSendWaInformeModal.classList.toggle('hidden', !isArrestado);
@@ -3890,6 +3897,7 @@
             <button type="button" class="h-btn acta" data-action="acta" data-id="${escapeHtml(item.id)}">Actas</button>
             <button type="button" class="h-btn wa" data-action="wa" data-id="${escapeHtml(item.id)}">WhatsApp</button>
             <button type="button" class="h-btn" data-action="pdf" data-id="${escapeHtml(item.id)}">PDF</button>
+            <button type="button" class="h-btn json" data-action="json" data-id="${escapeHtml(item.id)}">JSON</button>
             <button type="button" class="h-btn danger" data-action="delete" data-id="${escapeHtml(item.id)}" aria-label="Eliminar">✕</button>
           </div>
         </article>
@@ -3939,6 +3947,175 @@
     const item = getHistory().find((r) => r.id === id);
     if (!item) return;
     openActasMenu(item.data || {}, { skipAutoHistory: true });
+  }
+
+  // ==================== EXPORTAR / IMPORTAR JSON (WHATSAPP) ====================
+  function buildJsonFileName(records, isAll = false) {
+    if (isAll || records.length !== 1) {
+      const now = new Date();
+      const stamp = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+      return `HISTORIAL_GUIAS_BICRIM_SAN_JAVIER_${stamp}.json`;
+    }
+    const d = records[0].data || {};
+    const tipo = getTipoIngreso(d);
+    const nombre = (cleanVal(d.nombresApellidos) || 'SIN_NOMBRE')
+      .replace(/[^A-Z0-9Ñ]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 32);
+    const ci = (cleanVal(d.cedulaIdentidad) || '')
+      .replace(/[^A-Z0-9]+/g, '_')
+      .replace(/^_|_$/g, '');
+    return `GUIA_${tipo}_${nombre}${ci ? `_${ci}` : ''}.json`;
+  }
+
+  async function shareJsonRecordsToWhatsApp(records, { isAll = false } = {}) {
+    if (!Array.isArray(records) || records.length === 0) {
+      showToast('No hay guías guardadas para exportar');
+      return;
+    }
+
+    const payload = {
+      schema: 'bicrim_san_javier_guia_v1',
+      exportedAt: new Date().toISOString(),
+      type: isAll ? 'all' : 'single',
+      records
+    };
+    const jsonStr = JSON.stringify(payload, null, 2);
+    const filename = buildJsonFileName(records, isAll);
+    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+
+    const title = isAll
+      ? `HISTORIAL GUÍAS BICRIM SAN JAVIER (${records.length})`
+      : (cleanVal(records[0].title) || buildHistoryTitle(records[0].data || {}));
+
+    try {
+      // Intentar compartir archivo JSON directo (abre WhatsApp / apps del celular)
+      let fileToShare = new File([blob], filename, { type: 'application/json' });
+      if (navigator.canShare && !navigator.canShare({ files: [fileToShare] })) {
+        // Algunos dispositivos Android aceptan text/plain para archivos .json al compartir en WhatsApp
+        fileToShare = new File([blob], filename, { type: 'text/plain' });
+      }
+
+      if (navigator.canShare && navigator.canShare({ files: [fileToShare] })) {
+        await navigator.share({
+          title,
+          text: `${title} (Archivo JSON para importar en Guía de Ingreso)`,
+          files: [fileToShare]
+        });
+        showToast('JSON enviado correctamente');
+        return;
+      }
+
+      // Respaldo en PC o navegadores sin Web Share de archivos: descargar el .json para adjuntar en WhatsApp
+      downloadBlob(blob, filename);
+      showToast('JSON descargado. Adjúntalo en WhatsApp para enviarlo.', 3800);
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      downloadBlob(blob, filename);
+      showToast('JSON descargado. Adjúntalo en WhatsApp para enviarlo.', 3800);
+    }
+  }
+
+  async function shareHistoryRecordJson(id) {
+    const item = getHistory().find((r) => r.id === id);
+    if (!item) return;
+    await shareJsonRecordsToWhatsApp([item], { isAll: false });
+  }
+
+  async function exportAllHistoryJson() {
+    const list = getHistory();
+    await shareJsonRecordsToWhatsApp(list, { isAll: true });
+  }
+
+  function normalizeImportedRecord(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const isWrapped = raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data);
+    const rawData = isWrapped ? raw.data : raw;
+
+    const cleanData = {};
+    let hasKnownField = false;
+    FIELD_IDS.forEach((id) => {
+      if (rawData[id] !== undefined && rawData[id] !== null && String(rawData[id]).trim() !== '') {
+        cleanData[id] = cleanVal(rawData[id]);
+        hasKnownField = true;
+      } else {
+        cleanData[id] = '';
+      }
+    });
+
+    if (!hasKnownField) return null;
+    cleanData.tipoIngreso = getTipoIngreso(cleanData);
+    cleanData.cedulaIdentidad = formatRutValue(cleanData.cedulaIdentidad);
+
+    const nowIso = new Date().toISOString();
+    const id = (isWrapped && typeof raw.id === 'string' && raw.id.trim())
+      ? raw.id.trim()
+      : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+
+    return {
+      id,
+      savedAt: (isWrapped && raw.savedAt) ? raw.savedAt : nowIso,
+      updatedAt: (isWrapped && raw.updatedAt) ? raw.updatedAt : nowIso,
+      tipoIngreso: cleanData.tipoIngreso,
+      title: buildHistoryTitle(cleanData),
+      data: cleanData,
+      signature: (isWrapped && typeof raw.signature === 'string' && raw.signature.startsWith('data:image/'))
+        ? raw.signature
+        : null
+    };
+  }
+
+  function importJsonFromFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const text = String(ev.target.result || '').replace(/^\uFEFF/, '').trim();
+        const parsed = JSON.parse(text);
+
+        let rawList = [];
+        if (Array.isArray(parsed)) {
+          rawList = parsed;
+        } else if (parsed && Array.isArray(parsed.records)) {
+          rawList = parsed.records;
+        } else if (parsed && typeof parsed === 'object') {
+          rawList = [parsed];
+        }
+
+        const imported = rawList.map(normalizeImportedRecord).filter(Boolean);
+        if (imported.length === 0) {
+          showToast('El archivo no contiene datos válidos de Guía JSON', 3400);
+          return;
+        }
+
+        const currentList = getHistory();
+        // Integrar en historial sin duplicar IDs (los importados quedan arriba)
+        const importedIds = new Set(imported.map((r) => r.id));
+        const remaining = currentList.filter((r) => !importedIds.has(r.id));
+        const merged = [...imported, ...remaining];
+        setHistory(merged);
+        renderHistoryList();
+
+        if (imported.length === 1) {
+          const rec = imported[0];
+          activeRecordId = rec.id;
+          applyFormData(rec.data);
+          loadSignatureDataUrl(rec.signature || null);
+          saveFormToStorage();
+          closeModal(historyModal);
+          showToast('JSON importado: datos cargados en la guía', 3400);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          showToast(`${imported.length} guías importadas al historial`, 3400);
+        }
+      } catch (_) {
+        showToast('Error al leer el archivo JSON. Verifica el archivo.', 3400);
+      }
+    };
+    reader.onerror = () => {
+      showToast('No se pudo leer el archivo seleccionado', 3200);
+    };
+    reader.readAsText(file, 'UTF-8');
   }
 
   // ==================== FIRMA TÁCTIL (CANVAS) ====================
@@ -4077,7 +4254,7 @@
       `Quien ingresa detenido por: ${d.detenidoPor}`,
       `RUC Nº: ${d.ruc}   RIT Nº: ${d.rit}   ROL N°: ${d.rol}   Fecha orden: ${d.fechaOrden}`,
       `Tribunal: ${d.tribunal}`,
-      `Deuda Pensión Alimentos: $ ${d.deudaAlimentos}`,
+      ...(tipo === 'ARRESTADO' ? [`Deuda Pensión Alimentos: $ ${d.deudaAlimentos}`] : []),
       `Lugar de detención: ${d.lugarDetencion}`,
       `Oficial Aprehensor: ${d.oficialAprehensor}`,
       `Asetec: ${buildAsetecText(d)}`,
@@ -4184,7 +4361,7 @@
       { label: 'Quien ingresa detenido por:', value: d.detenidoPor },
       { type: 'rucRow' },
       { label: 'Tribunal:', value: d.tribunal },
-      { label: 'Deuda Pensión Alimentos: $', value: d.deudaAlimentos },
+      ...(tipo === 'ARRESTADO' ? [{ label: 'Deuda Pensión Alimentos: $', value: d.deudaAlimentos }] : []),
       { label: 'Lugar de detención:', value: d.lugarDetencion },
       { label: 'Oficial Aprehensor:', value: d.oficialAprehensor },
       { label: 'Asetec:', value: buildAsetecText(d), minLines: 2, highlightRed: isReorpe(d.asetecTipo) },
@@ -4554,7 +4731,7 @@
       { label: 'Quien ingresa detenido por:', value: d.detenidoPor },
       { type: 'rucRow' },
       { label: 'Tribunal:', value: d.tribunal },
-      { label: 'Deuda Pensión Alimentos: $', value: d.deudaAlimentos },
+      ...(tipo === 'ARRESTADO' ? [{ label: 'Deuda Pensión Alimentos: $', value: d.deudaAlimentos }] : []),
       { label: 'Lugar de detención:', value: d.lugarDetencion },
       { label: 'Oficial Aprehensor:', value: d.oficialAprehensor },
       { label: 'Asetec:', value: buildAsetecText(d), minLines: 2, highlightRed: isReorpe(d.asetecTipo) },
@@ -4891,7 +5068,7 @@
         <span class="p-label">Fecha orden:</span><span class="p-val-inline">${v(d.fechaOrden)}</span>
       </div>
       <div class="p-row"><span class="p-label">Tribunal:</span><span class="p-val">${v(d.tribunal)}</span></div>
-      <div class="p-row"><span class="p-label">Deuda Pensión Alimentos: $</span><span class="p-val">${v(d.deudaAlimentos)}</span></div>
+      ${tipo === 'ARRESTADO' ? `<div class="p-row"><span class="p-label">Deuda Pensión Alimentos: $</span><span class="p-val">${v(d.deudaAlimentos)}</span></div>` : ''}
       <div class="p-row"><span class="p-label">Lugar de detención:</span><span class="p-val">${v(d.lugarDetencion)}</span></div>
       <div class="p-row"><span class="p-label">Oficial Aprehensor:</span><span class="p-val">${v(d.oficialAprehensor)}</span></div>
 
@@ -5506,6 +5683,20 @@
       if (rec) renderHistoryList();
     });
 
+    btnImportJson?.addEventListener('click', () => {
+      importJsonInput?.click();
+    });
+
+    importJsonInput?.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) importJsonFromFile(f);
+      e.target.value = '';
+    });
+
+    btnExportAllJson?.addEventListener('click', () => {
+      exportAllHistoryJson();
+    });
+
     btnHistory.addEventListener('click', () => {
       renderHistoryList();
       openModal(historyModal);
@@ -5520,6 +5711,7 @@
       else if (action === 'acta') openHistoryRecordActa(id);
       else if (action === 'wa') shareHistoryRecordWa(id);
       else if (action === 'pdf') shareHistoryRecordPdf(id);
+      else if (action === 'json') shareHistoryRecordJson(id);
       else if (action === 'delete') deleteHistoryRecord(id);
     });
 

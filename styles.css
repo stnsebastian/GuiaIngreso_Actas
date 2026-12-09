@@ -904,7 +904,39 @@ textarea.is-reorpe {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-bottom: 8px;
+}
+
+.history-json-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-bottom: 12px;
+}
+
+.history-json-bar .chip-btn {
+  flex: 1 1 auto;
+  text-align: center;
+  padding: 8px 10px;
+}
+
+.json-import-btn {
+  background: #e9fbf0;
+  border-color: #1da851;
+  color: #000000;
+}
+
+.json-export-btn {
+  background: #eef5ff;
+  border-color: var(--navy-700);
+  color: #000000;
+}
+
+.h-btn.json {
+  background: #f0fdf4;
+  border-color: #16a34a;
+  color: #000000;
 }
 
 .history-search {
