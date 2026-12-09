@@ -514,6 +514,14 @@
       <p class="modal-subtitle">Todos los campos llenados se exportan automáticamente en <strong>MAYÚSCULAS</strong> y se guardan en el historial.</p>
 
       <div class="share-options">
+        <button type="button" id="btnSendWaInformeModal" class="share-option wa-primary hidden">
+          <div class="opt-icon">📲</div>
+          <div class="opt-info">
+            <strong>INFORME DE ARRESTADO</strong>
+            <span>Envía por WhatsApp el informe oficial de arrestado extraído de esta guía</span>
+          </div>
+        </button>
+
         <button type="button" id="btnSendWaText" class="share-option wa-primary">
           <div class="opt-icon">💬</div>
           <div class="opt-info">
@@ -560,6 +568,51 @@
             <strong>Imprimir / Guardar como PDF</strong>
             <span>Abre la versión oficial lista para imprimir</span>
           </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL INFORME DE ARRESTADO (WHATSAPP) ======================== -->
+  <div id="informeArrestadoModal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="informeArrestadoTitle">
+    <div class="modal-backdrop" data-close-modal="informeArrestadoModal"></div>
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <h3 id="informeArrestadoTitle">INFORME DE ARRESTADO</h3>
+        <button type="button" class="close-btn" data-close-modal="informeArrestadoModal" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div class="field">
+        <label for="destinoTraslado">Destino de traslado</label>
+        <div class="prontuario-row">
+          <select id="destinoTraslado" name="destinoTraslado" class="full-w">
+            <option value="">SELECCIONAR (OPCIONAL)</option>
+            <option value="CCP DE LINARES">CCP DE LINARES</option>
+            <option value="CCP DE TALCA">CCP DE TALCA</option>
+            <option value="JUZGADO DE GARANTÍA DE SAN JAVIER">JUZGADO DE GARANTÍA DE SAN JAVIER</option>
+            <option value="JUZGADO DE FAMILIA DE SAN JAVIER">JUZGADO DE FAMILIA DE SAN JAVIER</option>
+            <option value="DEJADO EN LIBERTAD">DEJADO EN LIBERTAD</option>
+            <option value="DEJADO EN LIBERTAD, ORDEN DE EGRESO N°">DEJADO EN LIBERTAD, ORDEN DE EGRESO N°</option>
+            <option value="OTRO">OTRO</option>
+          </select>
+          <input type="text" id="destinoTrasladoOtro" name="destinoTrasladoOtro" class="hidden" placeholder="ESPECIFICAR DESTINO..." autocapitalize="characters" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="antecedentesInforme">Antecedentes adicionales (opcional)</label>
+        <input type="text" id="antecedentesInforme" name="antecedentesInforme" placeholder="EJ: GEPOL, ARRAIGO VIGENTE" autocapitalize="characters" />
+      </div>
+
+      <pre id="waInformePreview" class="wa-informe-preview" aria-live="polite"></pre>
+
+      <div class="wa-reporte-acciones">
+        <button type="button" id="btnEnviarWhatsAppArrestado" class="btn-wa-primary" onclick="enviarInformeWhatsApp()">
+          📲 Enviar Informe WhatsApp
+        </button>
+        <button type="button" id="btnCopiarWhatsAppArrestado" class="btn-wa-secondary" onclick="copiarInformeWhatsApp()">
+          📋 Copiar Texto
         </button>
       </div>
     </div>
@@ -804,6 +857,14 @@
           <div class="opt-info">
             <strong>Acta Estado de Salud</strong>
             <span>Antecedentes, declaración de salud (a-h), emergencia y firmas Entrega / Recibe en PDF Oficio</span>
+          </div>
+        </button>
+
+        <button type="button" id="btnOpenActaVestimenta" class="share-option acta-choice-btn">
+          <div class="opt-icon">🧥</div>
+          <div class="opt-info">
+            <strong>Acta de Registro de Vestimentas</strong>
+            <span>Registro en lugar de detención y unidad policial (2 páginas Oficio), casillas X y 5 firmas en PDF</span>
           </div>
         </button>
 
@@ -1071,6 +1132,395 @@
             </div>
           </div>
         </article>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== ACTA VIRTUAL REGISTRO DE VESTIMENTAS (SOLO HOJAS OFICIALES, 2 PÁGS) ======================== -->
+  <div id="vestimentaOverlay" class="acta-overlay hidden" role="dialog" aria-modal="true" aria-label="Acta de Registro de Vestimentas">
+    <header class="acta-topbar no-print">
+      <button type="button" id="btnVestClose" class="acta-top-btn acta-back-btn">← Volver</button>
+      <div class="acta-top-actions">
+        <button type="button" id="btnVestSendPdf" class="acta-top-btn acta-wa-btn">Enviar PDF</button>
+        <button type="button" id="btnVestDownloadPdf" class="acta-top-btn">Descargar PDF</button>
+        <button type="button" id="btnVestPrint" class="acta-top-btn">Imprimir</button>
+      </div>
+    </header>
+
+    <div class="acta-scroll-area vest-scroll-area">
+      <div class="vest-pages-stack" id="vestPagesStack">
+
+        <!-- ==================== PÁGINA 1 DE 2 ==================== -->
+        <div class="acta-page-scaler vest-scaler" id="vestScaler1">
+          <article class="acta-word-page vest-word-page" id="vestPage1" aria-label="Página 1 Acta Registro de Vestimentas">
+            <div class="acta-doc-content">
+              <div class="vest-header">
+                <div class="vest-header-left">
+                  <div class="vest-inst">POLICÍA DE INVESTIGACIONES DE CHILE</div>
+                  <div class="vest-unit acta-editable" id="vestUnidadHeader" contenteditable="true" spellcheck="false">Brigada de Investigación Criminal San Javier</div>
+                </div>
+                <div class="vest-header-right">
+                  <span>ANEXO N°</span>
+                  <span class="vest-line vest-fixed vest-center acta-editable" style="width:22mm;" id="vestAnexoNum" contenteditable="true" spellcheck="false"></span>
+                  <span>/</span>
+                  <span class="vest-line vest-fixed vest-center acta-editable" style="width:12mm;border-bottom-color:transparent;" id="vestAnexoAnio" contenteditable="true" spellcheck="false"></span>
+                </div>
+              </div>
+
+              <h2 class="vest-main-title">ACTA DE REGISTRO DE VESTIMENTAS DE <span data-vest-dyn="DETENIDOS">DETENIDOS</span></h2>
+
+              <!-- SECCIÓN I -->
+              <div class="vest-sec-head">
+                <span>I.</span>
+                <span class="vest-u">Identificación del <span data-vest-dyn="Detenido">Detenido</span>:</span>
+              </div>
+              <div class="vest-id-body">
+                <div class="vest-id-row">
+                  <span class="vest-lbl">Nombre y Apellidos:</span>
+                  <span class="vest-line acta-editable" id="vestNombre" contenteditable="true" spellcheck="false"></span>
+                </div>
+                <div class="vest-id-row">
+                  <span class="vest-lbl">RUN/Pasaporte:</span>
+                  <span class="vest-line acta-editable" id="vestRun" contenteditable="true" spellcheck="false"></span>
+                </div>
+              </div>
+
+              <!-- SECCIÓN II -->
+              <div class="vest-sec-head">
+                <span>II.</span>
+                <span class="vest-u">Registro de vestimentas:</span>
+              </div>
+
+              <!-- a) En el Lugar de la Detención / Arresto -->
+              <div class="vest-sub-head">
+                <span>a)</span>
+                <span class="vest-u" data-vest-dyn="lugar_detencion">En el Lugar de la Detención:</span>
+              </div>
+
+              <div class="vest-meta-block">
+                <div class="vest-meta-line">
+                  <span class="vest-lbl">Fecha:</span>
+                  <span class="vest-line vest-fixed vest-center acta-editable" style="width:25mm;" id="vestAFecha" contenteditable="true" spellcheck="false"></span>
+                </div>
+                <div class="vest-meta-line">
+                  <span class="vest-lbl">Hora:</span>
+                  <span class="vest-line vest-fixed vest-center acta-editable" style="width:8mm;" id="vestAHoraH" contenteditable="true" inputmode="numeric" spellcheck="false"></span>
+                  <span>:</span>
+                  <span class="vest-line vest-fixed vest-center acta-editable" style="width:8mm;" id="vestAHoraM" contenteditable="true" inputmode="numeric" spellcheck="false"></span>
+                </div>
+                <div class="vest-meta-line">
+                  <span class="vest-lbl">Ciudad y Lugar:</span>
+                  <span class="vest-line vest-fixed acta-editable" style="width:72mm;" id="vestACiudadLugar" contenteditable="true" spellcheck="false"></span>
+                </div>
+              </div>
+
+              <!-- a1) -->
+              <div class="vest-q-block">
+                <div class="vest-q-title">
+                  <span class="vest-q-num">a1)</span>
+                  <span class="vest-q-text">El <span data-vest-dyn="detenido">detenido</span> declara que porta armas de fuego, cortopunzante o cualquier otro elemento que pueda causar lesiones o que pudieran constituir evidencia?</span>
+                </div>
+                <div class="vest-q-body">
+                  <div class="vest-yesno">
+                    <span class="vest-check-opt" data-vest-q="a1" data-vest-val="si" role="button" tabindex="0">
+                      <span>Si</span><span class="vest-box" id="vestBox_a1_si"></span>
+                    </span>
+                    <span class="vest-check-opt" data-vest-q="a1" data-vest-val="no" role="button" tabindex="0">
+                      <span>No</span><span class="vest-box" id="vestBox_a1_no"></span>
+                    </span>
+                  </div>
+                  <div class="vest-detail-row">
+                    <span class="vest-lbl">Detallar:</span>
+                    <span class="vest-line acta-editable" id="vestA1Det1" contenteditable="true" spellcheck="false"></span>
+                  </div>
+                  <div class="vest-full-line">
+                    <span class="vest-line acta-editable" id="vestA1Det2" contenteditable="true" spellcheck="false"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- a2) -->
+              <div class="vest-q-block">
+                <div class="vest-q-title">
+                  <span class="vest-q-num">a2)</span>
+                  <span class="vest-q-text">El <span data-vest-dyn="detenido">detenido</span> declara que ha ingerido o se ha introducido en su cuerpo elementos que puedan causar lesiones o que pudieran constituir evidencia.</span>
+                </div>
+                <div class="vest-q-body">
+                  <div class="vest-yesno">
+                    <span class="vest-check-opt" data-vest-q="a2" data-vest-val="si" role="button" tabindex="0">
+                      <span>Si</span><span class="vest-box" id="vestBox_a2_si"></span>
+                    </span>
+                    <span class="vest-check-opt" data-vest-q="a2" data-vest-val="no" role="button" tabindex="0">
+                      <span>No</span><span class="vest-box" id="vestBox_a2_no"></span>
+                    </span>
+                  </div>
+                  <div class="vest-detail-row">
+                    <span class="vest-lbl">Detallar:</span>
+                    <span class="vest-line acta-editable" id="vestA2Det1" contenteditable="true" spellcheck="false"></span>
+                  </div>
+                  <div class="vest-full-line">
+                    <span class="vest-line acta-editable" id="vestA2Det2" contenteditable="true" spellcheck="false"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- a3) -->
+              <div class="vest-q-block">
+                <div class="vest-q-title">
+                  <span class="vest-q-num">a3)</span>
+                  <span class="vest-q-text">Registro de vestimentas realizado por los Funcionarios Policiales:</span>
+                </div>
+                <div class="vest-q-body">
+                  <div class="vest-detail-row" style="margin-bottom:4.5mm;">
+                    <span class="vest-lbl">Resultado del Registro:</span>
+                    <span class="vest-line acta-editable" id="vestA3Resultado" contenteditable="true" spellcheck="false"></span>
+                  </div>
+                  <div class="vest-detail-row">
+                    <span class="vest-lbl">Observaciones:</span>
+                    <span class="vest-line acta-editable" id="vestA3Obs" contenteditable="true" spellcheck="false"></span>
+                  </div>
+                  <p class="vest-obs-note">
+                    (Agregar por ejemplo que esta acta se elaboró posteriormente, indicando fecha, hora y lugar o que el registro tuvo que ser realizado por un funcionario de un género distinto que el <span data-vest-dyn="detenido">detenido</span>)
+                  </p>
+                </div>
+              </div>
+
+              <!-- Firmas Página 1 -->
+              <div class="vest-sign-sec">
+                <div class="vest-sign-title">FUNCIONARIO POLICIAL QUE REALIZÓ EL REGISTRO:</div>
+                <div class="vest-sign-grid">
+                  <div class="vest-sign-col">
+                    <div class="vest-sign-text-wrap"><span class="vest-line vest-center acta-editable" id="vestP1F1Grado" contenteditable="true" spellcheck="false"></span></div>
+                    <div class="vest-sign-lbl">Grado</div>
+                  </div>
+                  <div class="vest-sign-col">
+                    <div class="vest-sign-text-wrap"><span class="vest-line vest-center acta-editable" id="vestP1F1Nombre" contenteditable="true" spellcheck="false"></span></div>
+                    <div class="vest-sign-lbl">Nombre</div>
+                  </div>
+                  <div class="vest-sign-col">
+                    <div class="vest-sig-box" data-acta-sign="vest_p1_func1" role="button" tabindex="0" title="Toque para firmar">
+                      <span class="acta-sig-hint no-print">Toque para firmar</span>
+                      <img id="vestSigP1F1" class="vest-sig-img" alt="" hidden />
+                    </div>
+                    <div class="vest-sign-lbl">Firma</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="vest-sign-sec" style="margin-bottom:0;">
+                <div class="vest-sign-title">FUNCIONARIOS POLICIALES QUE PRESENCIAN LA DILIGENCIA:</div>
+                <div class="vest-sign-grid">
+                  <div class="vest-sign-col">
+                    <div class="vest-sign-text-wrap"><span class="vest-line vest-center acta-editable" id="vestP1F2Grado" contenteditable="true" spellcheck="false"></span></div>
+                    <div class="vest-sign-lbl">Grado</div>
+                  </div>
+                  <div class="vest-sign-col">
+                    <div class="vest-sign-text-wrap"><span class="vest-line vest-center acta-editable" id="vestP1F2Nombre" contenteditable="true" spellcheck="false"></span></div>
+                    <div class="vest-sign-lbl">Nombre</div>
+                  </div>
+                  <div class="vest-sign-col">
+                    <div class="vest-sig-box" data-acta-sign="vest_p1_func2" role="button" tabindex="0" title="Toque para firmar">
+                      <span class="acta-sig-hint no-print">Toque para firmar</span>
+                      <img id="vestSigP1F2" class="vest-sig-img" alt="" hidden />
+                    </div>
+                    <div class="vest-sign-lbl">Firma</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- ==================== PÁGINA 2 DE 2 ==================== -->
+        <div class="acta-page-scaler vest-scaler" id="vestScaler2">
+          <article class="acta-word-page vest-word-page" id="vestPage2" aria-label="Página 2 Acta Registro de Vestimentas">
+            <div class="acta-doc-content">
+              <div class="vest-sub-head" style="margin-top:2mm;">
+                <span>b)</span>
+                <span class="vest-u">En la Unidad Policial:</span>
+              </div>
+
+              <!-- b1) -->
+              <div class="vest-b-sub">
+                b1) Información proporcionada por el <span data-vest-dyn="detenido">detenido</span>:
+              </div>
+
+              <p class="vest-b1-p">
+                En <span class="vest-inline acta-editable" style="min-width:34mm;" id="vestB1Ciudad" contenteditable="true" spellcheck="false">SAN JAVIER</span>, a
+                <span class="vest-inline acta-editable" style="min-width:12mm;" id="vestB1Dia" contenteditable="true" inputmode="numeric" spellcheck="false"></span> días del mes de
+                <span class="vest-inline acta-editable" style="min-width:26mm;" id="vestB1Mes" contenteditable="true" spellcheck="false"></span> del año
+                <span class="vest-inline acta-editable" style="min-width:16mm;" id="vestB1Anio" contenteditable="true" inputmode="numeric" spellcheck="false"></span>,
+                siendo las <span class="vest-inline acta-editable" style="min-width:10mm;" id="vestB1HoraH" contenteditable="true" inputmode="numeric" spellcheck="false"></span>:<span class="vest-inline acta-editable" style="min-width:10mm;" id="vestB1HoraM" contenteditable="true" inputmode="numeric" spellcheck="false"></span> horas,
+                en dependencias de
+                <span class="vest-inline acta-editable" style="min-width:56mm;" id="vestB1Dependencias" contenteditable="true" spellcheck="false">BICRIM SAN JAVIER</span>
+                <span data-vest-dyn="persona_detenida">la persona detenida</span> declara lo siguiente:
+              </p>
+
+              <!-- Pregunta 1 de b1 -->
+              <div class="vest-q-block">
+                <div class="vest-b1-bullet-row">
+                  <span class="vest-b1-bullet">-</span>
+                  <span class="vest-q-text">¿Porta usted armas de fuego, cortopunzante o cualquier otro elemento que pueda causar lesiones o que pudieran constituir evidencia?</span>
+                </div>
+                <div class="vest-b1-body">
+                  <div class="vest-yesno">
+                    <span class="vest-check-opt" data-vest-q="b1_1" data-vest-val="si" role="button" tabindex="0">
+                      <span>Si</span><span class="vest-box" id="vestBox_b1_1_si"></span>
+                    </span>
+                    <span class="vest-check-opt" data-vest-q="b1_1" data-vest-val="no" role="button" tabindex="0">
+                      <span>No</span><span class="vest-box" id="vestBox_b1_1_no"></span>
+                    </span>
+                  </div>
+                  <div class="vest-detail-row">
+                    <span class="vest-lbl">Detallar:</span>
+                    <span class="vest-line acta-editable" id="vestB1_1Det1" contenteditable="true" spellcheck="false"></span>
+                  </div>
+                  <div class="vest-full-line">
+                    <span class="vest-line acta-editable" id="vestB1_1Det2" contenteditable="true" spellcheck="false"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pregunta 2 de b1 -->
+              <div class="vest-q-block">
+                <div class="vest-b1-bullet-row">
+                  <span class="vest-b1-bullet">-</span>
+                  <span class="vest-q-text">¿Ha ingerido o se ha introducido en su cuerpo elementos que puedan causar lesiones o que pudieran constituir evidencia?</span>
+                </div>
+                <div class="vest-b1-body">
+                  <div class="vest-yesno">
+                    <span class="vest-check-opt" data-vest-q="b1_2" data-vest-val="si" role="button" tabindex="0">
+                      <span>Si</span><span class="vest-box" id="vestBox_b1_2_si"></span>
+                    </span>
+                    <span class="vest-check-opt" data-vest-q="b1_2" data-vest-val="no" role="button" tabindex="0">
+                      <span>No</span><span class="vest-box" id="vestBox_b1_2_no"></span>
+                    </span>
+                  </div>
+                  <div class="vest-detail-row">
+                    <span class="vest-lbl">Detallar:</span>
+                    <span class="vest-line acta-editable" id="vestB1_2Det1" contenteditable="true" spellcheck="false"></span>
+                  </div>
+                  <div class="vest-full-line">
+                    <span class="vest-line acta-editable" id="vestB1_2Det2" contenteditable="true" spellcheck="false"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Observaciones b1 -->
+              <div class="vest-b1-obs">
+                <div><span class="vest-u"><strong>Observaciones:</strong></span> (consignar por ejemplo: “El <span data-vest-dyn="detenido">detenido</span> se niega a firmar esta acta”)</div>
+                <div class="vest-full-line" style="margin-top:2.5mm;">
+                  <span class="vest-line acta-editable" id="vestB1Obs" contenteditable="true" spellcheck="false"></span>
+                </div>
+              </div>
+
+              <!-- Firma del detenido / arrestado -->
+              <div class="vest-det-sig-block">
+                <div class="vest-sig-box vest-sig-detenido" data-acta-sign="vest_detenido" role="button" tabindex="0" title="Toque para firmar">
+                  <span class="acta-sig-hint no-print">Toque para firmar</span>
+                  <img id="vestSigDetenido" class="vest-sig-img" alt="" hidden />
+                </div>
+                <div class="vest-det-sig-lbl">Firma del <span data-vest-dyn="detenido">detenido</span></div>
+              </div>
+
+              <!-- b2) -->
+              <div class="vest-b-sub" style="margin-bottom:2.5mm;">
+                b2) Registro de vestimentas realizado por los Funcionarios Policiales:
+              </div>
+
+              <div class="vest-meta-block" style="margin-bottom:3.5mm;">
+                <div class="vest-meta-line">
+                  <span class="vest-lbl">Fecha:</span>
+                  <span class="vest-line vest-fixed vest-center acta-editable" style="width:25mm;" id="vestB2Fecha" contenteditable="true" spellcheck="false"></span>
+                </div>
+                <div class="vest-meta-line">
+                  <span class="vest-lbl">Hora:</span>
+                  <span class="vest-line vest-fixed vest-center acta-editable" style="width:8mm;" id="vestB2HoraH" contenteditable="true" inputmode="numeric" spellcheck="false"></span>
+                  <span>:</span>
+                  <span class="vest-line vest-fixed vest-center acta-editable" style="width:8mm;" id="vestB2HoraM" contenteditable="true" inputmode="numeric" spellcheck="false"></span>
+                </div>
+                <div class="vest-meta-line">
+                  <span class="vest-lbl">Ciudad y Lugar:</span>
+                  <span class="vest-line vest-fixed acta-editable" style="width:72mm;" id="vestB2CiudadLugar" contenteditable="true" spellcheck="false">SAN JAVIER, BICRIM SAN JAVIER</span>
+                </div>
+              </div>
+
+              <!-- Tipo de registro realizado -->
+              <div class="vest-tipo-row">
+                <strong>Tipo de registro realizado:</strong>
+                <span class="vest-check-opt" data-vest-q="b2_tipo" data-vest-val="superficial" role="button" tabindex="0">
+                  <span class="vest-box" id="vestBox_b2_tipo_superficial"></span><span>Superficial</span>
+                </span>
+                <span class="vest-check-opt" data-vest-q="b2_tipo" data-vest-val="detallado" role="button" tabindex="0">
+                  <span class="vest-box" id="vestBox_b2_tipo_detallado"></span><span>Detallado</span>
+                </span>
+              </div>
+
+              <!-- Resultado del registro b2 -->
+              <div class="vest-b2-block">
+                <div class="vest-b2-title">Resultado del registro (detallar los elementos encontrados)</div>
+                <div class="vest-full-line" style="margin-bottom:2.8mm;">
+                  <span class="vest-line acta-editable" id="vestB2Res1" contenteditable="true" spellcheck="false"></span>
+                </div>
+                <div class="vest-full-line">
+                  <span class="vest-line acta-editable" id="vestB2Res2" contenteditable="true" spellcheck="false"></span>
+                </div>
+              </div>
+
+              <!-- Observaciones b2 -->
+              <div class="vest-b2-block">
+                <div class="vest-b2-title vest-u">Observaciones:</div>
+                <div class="vest-full-line">
+                  <span class="vest-line acta-editable" id="vestB2Obs" contenteditable="true" spellcheck="false"></span>
+                </div>
+              </div>
+
+              <!-- Firmas Página 2 -->
+              <div class="vest-sign-sec">
+                <div class="vest-sign-title">FUNCIONARIO POLICIAL QUE REALIZÓ EL REGISTRO:</div>
+                <div class="vest-sign-grid">
+                  <div class="vest-sign-col">
+                    <div class="vest-sign-text-wrap"><span class="vest-line vest-center acta-editable" id="vestP2F1Grado" contenteditable="true" spellcheck="false"></span></div>
+                    <div class="vest-sign-lbl">Grado</div>
+                  </div>
+                  <div class="vest-sign-col">
+                    <div class="vest-sign-text-wrap"><span class="vest-line vest-center acta-editable" id="vestP2F1Nombre" contenteditable="true" spellcheck="false"></span></div>
+                    <div class="vest-sign-lbl">Nombre</div>
+                  </div>
+                  <div class="vest-sign-col">
+                    <div class="vest-sig-box" data-acta-sign="vest_p2_func1" role="button" tabindex="0" title="Toque para firmar">
+                      <span class="acta-sig-hint no-print">Toque para firmar</span>
+                      <img id="vestSigP2F1" class="vest-sig-img" alt="" hidden />
+                    </div>
+                    <div class="vest-sign-lbl">Firma</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="vest-sign-sec" style="margin-bottom:0;">
+                <div class="vest-sign-title">FUNCIONARIOS POLICIALES QUE PRESENCIAN LA DILIGENCIA:</div>
+                <div class="vest-sign-grid">
+                  <div class="vest-sign-col">
+                    <div class="vest-sign-text-wrap"><span class="vest-line vest-center acta-editable" id="vestP2F2Grado" contenteditable="true" spellcheck="false"></span></div>
+                    <div class="vest-sign-lbl">Grado</div>
+                  </div>
+                  <div class="vest-sign-col">
+                    <div class="vest-sign-text-wrap"><span class="vest-line vest-center acta-editable" id="vestP2F2Nombre" contenteditable="true" spellcheck="false"></span></div>
+                    <div class="vest-sign-lbl">Nombre</div>
+                  </div>
+                  <div class="vest-sign-col">
+                    <div class="vest-sig-box" data-acta-sign="vest_p2_func2" role="button" tabindex="0" title="Toque para firmar">
+                      <span class="acta-sig-hint no-print">Toque para firmar</span>
+                      <img id="vestSigP2F2" class="vest-sig-img" alt="" hidden />
+                    </div>
+                    <div class="vest-sign-lbl">Firma</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
       </div>
     </div>
   </div>

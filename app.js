@@ -28,13 +28,17 @@
     'domicilio', 'comuna', 'comunaOtro', 'fono',
     'detenidoPor', 'ruc', 'rit', 'rol', 'fechaOrden',
     'tribunal', 'tribunalOtro', 'deudaAlimentos', 'lugarDetencion',
-    'oficialAprehensor', 'asetecTipo', 'asetec', 'avisaA'
+    'oficialAprehensor', 'asetecTipo', 'asetec', 'avisaA',
+    'destinoTraslado', 'destinoTrasladoOtro', 'antecedentesInforme'
   ];
 
   // DOM References
   const form = document.getElementById('guiaForm');
   const tipoIngresoEl = document.getElementById('tipoIngreso');
   const sec2TitleEl = document.getElementById('sec2Title');
+  const informeArrestadoModal = document.getElementById('informeArrestadoModal');
+  const waInformePreview = document.getElementById('waInformePreview');
+  const btnSendWaInformeModal = document.getElementById('btnSendWaInformeModal');
   const prontuarioPenalEl = document.getElementById('prontuarioPenal');
   const prontuarioDetalleEl = document.getElementById('prontuarioDetalle');
   const asetecTipoEl = document.getElementById('asetecTipo');
@@ -126,10 +130,17 @@
 
   function syncTipoIngresoUI() {
     const tipo = getTipoIngreso();
+    const isArrestado = tipo === 'ARRESTADO';
     if (sec2TitleEl) {
-      sec2TitleEl.textContent = tipo === 'ARRESTADO'
+      sec2TitleEl.textContent = isArrestado
         ? '2. Identificación del Arrestado'
         : '2. Identificación del Detenido';
+    }
+    if (btnSendWaInformeModal) {
+      btnSendWaInformeModal.classList.toggle('hidden', !isArrestado);
+    }
+    if (btnSendWaText) {
+      btnSendWaText.classList.toggle('wa-primary', !isArrestado);
     }
   }
 
@@ -169,17 +180,25 @@
     ['escolaridad', 'escolaridadOtro'],
     ['estadoCivil', 'estadoCivilOtro'],
     ['comuna', 'comunaOtro'],
-    ['tribunal', 'tribunalOtro']
+    ['tribunal', 'tribunalOtro'],
+    ['destinoTraslado', 'destinoTrasladoOtro']
   ];
 
   function syncSelectOtroUI(selectId, otroId, focusOtro = false) {
     const sel = document.getElementById(selectId);
     const otro = document.getElementById(otroId);
     if (!sel || !otro) return;
-    const isOtro = cleanVal(sel.value) === 'OTRO';
-    otro.classList.toggle('hidden', !isOtro);
-    sel.classList.toggle('full-w', !isOtro);
-    if (isOtro) {
+    const selVal = cleanVal(sel.value);
+    const isOrdenEgreso = selectId === 'destinoTraslado' && selVal === 'DEJADO EN LIBERTAD, ORDEN DE EGRESO N°';
+    const showOtro = selVal === 'OTRO' || isOrdenEgreso;
+    const row = sel.closest('.prontuario-row');
+    if (row) row.classList.toggle('is-orden-egreso', isOrdenEgreso);
+    otro.classList.toggle('hidden', !showOtro);
+    sel.classList.toggle('full-w', !showOtro);
+    if (showOtro) {
+      if (selectId === 'destinoTraslado') {
+        otro.placeholder = isOrdenEgreso ? 'N°' : 'ESPECIFICAR DESTINO...';
+      }
       if (focusOtro) otro.focus();
     } else {
       otro.value = '';
@@ -277,22 +296,26 @@
           enforceUppercaseOnElement(el);
         }
         handleFieldSideEffects(id, el);
+        updateWaInformePreview();
         scheduleSave();
       });
 
       el.addEventListener('compositionend', () => {
         enforceUppercaseOnElement(el);
+        updateWaInformePreview();
         scheduleSave();
       });
 
       el.addEventListener('change', () => {
         enforceUppercaseOnElement(el);
         handleFieldSideEffects(id, el);
+        updateWaInformePreview();
         saveFormToStorage();
       });
 
       el.addEventListener('blur', () => {
         enforceUppercaseOnElement(el);
+        updateWaInformePreview();
         saveFormToStorage();
       });
     });
@@ -326,6 +349,21 @@
 
     if (id === 'nacDia' || id === 'nacMes' || id === 'nacAnio') {
       autoCalculateAge();
+    }
+
+    if (id === 'estadoCivil') {
+      syncSexoInformeFromEstadoCivil(el.value);
+    }
+  }
+
+  function syncSexoInformeFromEstadoCivil(estadoCivilVal) {
+    const sexoEl = document.getElementById('sexoInforme');
+    if (!sexoEl) return;
+    const ec = cleanVal(estadoCivilVal);
+    if (['SOLTERA', 'CASADA', 'DIVORCIADA', 'VIUDA', 'SEPARADA'].includes(ec)) {
+      sexoEl.value = 'MUJER';
+    } else if (['SOLTERO', 'CASADO', 'DIVORCIADO', 'VIUDO', 'SEPARADO'].includes(ec)) {
+      sexoEl.value = 'HOMBRE';
     }
   }
 
@@ -370,6 +408,7 @@
     if (force || !hhEl.value) hhEl.value = pad2(now.getHours());
     if (force || !mmEl.value) mmEl.value = pad2(now.getMinutes());
 
+    updateWaInformePreview();
     saveFormToStorage();
   }
 
@@ -424,6 +463,14 @@
       if (el) {
         if (id === 'tipoIngreso') {
           el.value = getTipoIngreso(normalized);
+        } else if (id === 'sexoInforme') {
+          const sx = cleanVal(normalized.sexoInforme);
+          if (sx === 'HOMBRE' || sx === 'MUJER') {
+            el.value = sx;
+          } else {
+            const ec = cleanVal(normalized.estadoCivil);
+            el.value = ['SOLTERA', 'CASADA', 'DIVORCIADA', 'VIUDA', 'SEPARADA'].includes(ec) ? 'MUJER' : 'HOMBRE';
+          }
         } else {
           el.value = typeof normalized[id] === 'string' ? toUpper(normalized[id]) : '';
         }
@@ -433,6 +480,7 @@
     syncProntuarioUI(false);
     syncAsetecUI(false);
     syncAllSelectOtroUI();
+    updateWaInformePreview();
   }
 
   function scheduleSave() {
@@ -549,7 +597,12 @@
       salud_entrega: '',
       salud_recibe: '',
       entrega_entrega: '',
-      entrega_recibe: ''
+      entrega_recibe: '',
+      vest_p1_func1: '',
+      vest_p1_func2: '',
+      vest_detenido: '',
+      vest_p2_func1: '',
+      vest_p2_func2: ''
     },
     activeSigTarget: null,
     hasStroke: false,
@@ -594,7 +647,12 @@
       ['salud_entrega', document.getElementById('saludSigEntrega'), '.salud-sig-block'],
       ['salud_recibe', document.getElementById('saludSigRecibe'), '.salud-sig-block'],
       ['entrega_entrega', document.getElementById('entregaSigEntrega'), '.salud-sig-block'],
-      ['entrega_recibe', document.getElementById('entregaSigRecibe'), '.salud-sig-block']
+      ['entrega_recibe', document.getElementById('entregaSigRecibe'), '.salud-sig-block'],
+      ['vest_p1_func1', document.getElementById('vestSigP1F1'), '.vest-sig-box'],
+      ['vest_p1_func2', document.getElementById('vestSigP1F2'), '.vest-sig-box'],
+      ['vest_detenido', document.getElementById('vestSigDetenido'), '.vest-sig-box'],
+      ['vest_p2_func1', document.getElementById('vestSigP2F1'), '.vest-sig-box'],
+      ['vest_p2_func2', document.getElementById('vestSigP2F2'), '.vest-sig-box']
     ].forEach(([key, imgEl, containerSel]) => {
       if (!imgEl) return;
       const box = imgEl.closest(containerSel);
@@ -821,7 +879,12 @@
             salud_entrega: 'Firma ENTREGA',
             salud_recibe: 'Firma RECIBE',
             entrega_entrega: 'Firma ENTREGA',
-            entrega_recibe: 'Firma RECIBE'
+            entrega_recibe: 'Firma RECIBE',
+            vest_p1_func1: 'Firma — Funcionario Registro (Lugar)',
+            vest_p1_func2: 'Firma — Funcionario Presencia (Lugar)',
+            vest_detenido: `Firma del ${personaLabel}`,
+            vest_p2_func1: 'Firma — Funcionario Registro (Unidad)',
+            vest_p2_func2: 'Firma — Funcionario Presencia (Unidad)'
           };
           actaSigModalTitle.textContent = titles[target] || 'Firma Digital';
           btnActaSigRemove.classList.toggle('hidden', !actaState.signatures[target]);
@@ -2765,6 +2828,856 @@
     }
   }
 
+  // ==================== ACTA VIRTUAL REGISTRO DE VESTIMENTAS (2 PÁGINAS OFICIO) ====================
+  const btnOpenActaVestimenta = document.getElementById('btnOpenActaVestimenta');
+  const vestimentaOverlay = document.getElementById('vestimentaOverlay');
+  const vestScaler1 = document.getElementById('vestScaler1');
+  const vestScaler2 = document.getElementById('vestScaler2');
+  const vestPage1 = document.getElementById('vestPage1');
+  const vestPage2 = document.getElementById('vestPage2');
+  const btnVestClose = document.getElementById('btnVestClose');
+  const btnVestSendPdf = document.getElementById('btnVestSendPdf');
+  const btnVestDownloadPdf = document.getElementById('btnVestDownloadPdf');
+  const btnVestPrint = document.getElementById('btnVestPrint');
+
+  const vestEl = {
+    unidadHeader: document.getElementById('vestUnidadHeader'),
+    anexoNum: document.getElementById('vestAnexoNum'),
+    anexoAnio: document.getElementById('vestAnexoAnio'),
+    nombre: document.getElementById('vestNombre'),
+    run: document.getElementById('vestRun'),
+    aFecha: document.getElementById('vestAFecha'),
+    aHoraH: document.getElementById('vestAHoraH'),
+    aHoraM: document.getElementById('vestAHoraM'),
+    aCiudadLugar: document.getElementById('vestACiudadLugar'),
+    a1Det1: document.getElementById('vestA1Det1'),
+    a1Det2: document.getElementById('vestA1Det2'),
+    a2Det1: document.getElementById('vestA2Det1'),
+    a2Det2: document.getElementById('vestA2Det2'),
+    a3Resultado: document.getElementById('vestA3Resultado'),
+    a3Obs: document.getElementById('vestA3Obs'),
+    p1F1Grado: document.getElementById('vestP1F1Grado'),
+    p1F1Nombre: document.getElementById('vestP1F1Nombre'),
+    p1F2Grado: document.getElementById('vestP1F2Grado'),
+    p1F2Nombre: document.getElementById('vestP1F2Nombre'),
+    b1Ciudad: document.getElementById('vestB1Ciudad'),
+    b1Dia: document.getElementById('vestB1Dia'),
+    b1Mes: document.getElementById('vestB1Mes'),
+    b1Anio: document.getElementById('vestB1Anio'),
+    b1HoraH: document.getElementById('vestB1HoraH'),
+    b1HoraM: document.getElementById('vestB1HoraM'),
+    b1Dependencias: document.getElementById('vestB1Dependencias'),
+    b1_1Det1: document.getElementById('vestB1_1Det1'),
+    b1_1Det2: document.getElementById('vestB1_1Det2'),
+    b1_2Det1: document.getElementById('vestB1_2Det1'),
+    b1_2Det2: document.getElementById('vestB1_2Det2'),
+    b1Obs: document.getElementById('vestB1Obs'),
+    b2Fecha: document.getElementById('vestB2Fecha'),
+    b2HoraH: document.getElementById('vestB2HoraH'),
+    b2HoraM: document.getElementById('vestB2HoraM'),
+    b2CiudadLugar: document.getElementById('vestB2CiudadLugar'),
+    b2Res1: document.getElementById('vestB2Res1'),
+    b2Res2: document.getElementById('vestB2Res2'),
+    b2Obs: document.getElementById('vestB2Obs'),
+    p2F1Grado: document.getElementById('vestP2F1Grado'),
+    p2F1Nombre: document.getElementById('vestP2F1Nombre'),
+    p2F2Grado: document.getElementById('vestP2F2Grado'),
+    p2F2Nombre: document.getElementById('vestP2F2Nombre')
+  };
+
+  const vestState = {
+    calidad: 'DETENIDO',
+    checks: {
+      a1: '',
+      a2: '',
+      b1_1: '',
+      b1_2: '',
+      b2_tipo: ''
+    }
+  };
+
+  function getVestDynamicWords(calidad) {
+    const isArr = calidad === 'ARRESTADO';
+    return {
+      DETENIDOS: isArr ? 'ARRESTADOS' : 'DETENIDOS',
+      Detenido: isArr ? 'Arrestado' : 'Detenido',
+      detenido: isArr ? 'arrestado' : 'detenido',
+      lugar_detencion: isArr ? 'En el Lugar del Arresto:' : 'En el Lugar de la Detención:',
+      persona_detenida: isArr ? 'la persona arrestada' : 'la persona detenida'
+    };
+  }
+
+  function renderVestDynamicWords() {
+    if (!vestimentaOverlay) return;
+    const words = getVestDynamicWords(vestState.calidad);
+    vestimentaOverlay.querySelectorAll('[data-vest-dyn]').forEach((el) => {
+      const key = el.getAttribute('data-vest-dyn');
+      if (words[key]) el.textContent = words[key];
+    });
+  }
+
+  function renderVestChecks() {
+    ['a1', 'a2', 'b1_1', 'b1_2'].forEach((q) => {
+      const bSi = document.getElementById(`vestBox_${q}_si`);
+      const bNo = document.getElementById(`vestBox_${q}_no`);
+      if (bSi) bSi.textContent = vestState.checks[q] === 'si' ? 'X' : '';
+      if (bNo) bNo.textContent = vestState.checks[q] === 'no' ? 'X' : '';
+    });
+    const bSup = document.getElementById('vestBox_b2_tipo_superficial');
+    const bDet = document.getElementById('vestBox_b2_tipo_detallado');
+    if (bSup) bSup.textContent = vestState.checks.b2_tipo === 'superficial' ? 'X' : '';
+    if (bDet) bDet.textContent = vestState.checks.b2_tipo === 'detallado' ? 'X' : '';
+  }
+
+  function fitVestPagesToScreen() {
+    if (!vestimentaOverlay || vestimentaOverlay.classList.contains('hidden')) return;
+    const area = vestimentaOverlay.querySelector('.acta-scroll-area');
+    if (!area) return;
+    const availW = Math.max(280, area.clientWidth - 20);
+    [
+      [vestScaler1, vestPage1],
+      [vestScaler2, vestPage2]
+    ].forEach(([scaler, page]) => {
+      if (!scaler || !page) return;
+      scaler.style.transform = '';
+      scaler.style.height = '';
+      const pw = page.offsetWidth || 816;
+      const ph = page.offsetHeight || 1247;
+      const scale = Math.min(1, availW / pw);
+      if (scale < 0.995) {
+        scaler.style.transform = `scale(${scale.toFixed(4)})`;
+        scaler.style.height = `${Math.ceil(ph * scale)}px`;
+      }
+    });
+  }
+
+  function populateVestimentaFromGuia(d) {
+    const tipo = getTipoIngreso(d);
+    vestState.calidad = tipo;
+    actaState.calidad = tipo;
+    renderVestDynamicWords();
+
+    if (vestEl.nombre) vestEl.nombre.textContent = cleanVal(d.nombresApellidos);
+    if (vestEl.run) vestEl.run.textContent = formatRutValue(d.cedulaIdentidad);
+
+    const now = new Date();
+    const dd = d.fechaDia ? pad2(d.fechaDia) : pad2(now.getDate());
+    const mesIdx = MONTHS_ES.indexOf(cleanVal(d.fechaMes));
+    const mm = mesIdx >= 0 ? pad2(mesIdx + 1) : pad2(now.getMonth() + 1);
+    const mesRaw = cleanVal(d.fechaMes) || MONTHS_ES[now.getMonth()];
+    const mesCap = mesRaw.charAt(0).toLocaleUpperCase('es-CL') + mesRaw.slice(1).toLocaleLowerCase('es-CL');
+    const anio = cleanVal(d.fechaAnio) || String(now.getFullYear());
+    const fechaSlash = `${dd}/${mm}/${anio}`;
+
+    const hh = d.horaHH ? pad2(d.horaHH) : pad2(now.getHours());
+    const mi = d.horaMM ? pad2(d.horaMM) : pad2(now.getMinutes());
+    // El Acta de Información de Derechos suma +10 min a la hora base de la Guía;
+    // el Acta de Registro de Vestimentas suma +20 min a la Guía (+10 min respecto del Acta de Derechos).
+    const plus20 = addMinutesToTime(hh, mi, 20);
+
+    // a) Lugar de la Detención / Arresto (+20 min respecto de la Guía / +10 min respecto de Derechos)
+    if (vestEl.aFecha) vestEl.aFecha.textContent = fechaSlash;
+    if (vestEl.aHoraH) vestEl.aHoraH.textContent = plus20.hh;
+    if (vestEl.aHoraM) vestEl.aHoraM.textContent = plus20.mm;
+    const lugarDet = cleanVal(d.lugarDetencion);
+    const comuna = cleanVal(d.comuna);
+    const ciudadLugar = lugarDet
+      ? (comuna && !lugarDet.includes(comuna) ? `${comuna}, ${lugarDet}` : lugarDet)
+      : (comuna || 'SAN JAVIER');
+    if (vestEl.aCiudadLugar) vestEl.aCiudadLugar.textContent = ciudadLugar;
+
+    // b1) En la Unidad Policial (hora en blanco para llenado manual)
+    if (vestEl.b1Ciudad && !cleanVal(vestEl.b1Ciudad.textContent)) vestEl.b1Ciudad.textContent = 'SAN JAVIER';
+    if (vestEl.b1Dia) vestEl.b1Dia.textContent = dd;
+    if (vestEl.b1Mes) vestEl.b1Mes.textContent = mesCap;
+    if (vestEl.b1Anio) vestEl.b1Anio.textContent = anio;
+    if (vestEl.b1Dependencias && !cleanVal(vestEl.b1Dependencias.textContent)) {
+      vestEl.b1Dependencias.textContent = 'BICRIM SAN JAVIER';
+    }
+
+    // b2) Registro en Unidad (hora en blanco para llenado manual)
+    if (vestEl.b2Fecha) vestEl.b2Fecha.textContent = fechaSlash;
+    if (vestEl.b2CiudadLugar && !cleanVal(vestEl.b2CiudadLugar.textContent)) {
+      vestEl.b2CiudadLugar.textContent = 'SAN JAVIER, BICRIM SAN JAVIER';
+    }
+
+    renderVestChecks();
+    renderActaSignatures();
+  }
+
+  function openActaVestimenta(customData = null, { skipAutoHistory = false } = {}) {
+    const data = customData || getFormData();
+    if (!skipAutoHistory && hasMeaningfulData(data)) {
+      saveCurrentToHistory({ silent: true });
+    }
+    populateVestimentaFromGuia(data);
+
+    closeModal(actasMenuModal);
+    closeModal(historyModal);
+    closeModal(shareModal);
+    closeModal(previewModal);
+
+    vestimentaOverlay.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(fitVestPagesToScreen);
+  }
+
+  function closeActaVestimenta() {
+    vestimentaOverlay.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  function initVestimentaInteractions() {
+    if (!vestimentaOverlay) return;
+
+    // Limpiar posible borrador antiguo v1 del acta independiente si existiera en este origen
+    try {
+      localStorage.removeItem('acta_registro_vestimentas_draft_v1');
+    } catch (_) {}
+
+    btnOpenActaVestimenta?.addEventListener('click', () => {
+      closeModal(actasMenuModal);
+      openActaVestimenta(pendingActaSource.data, { skipAutoHistory: pendingActaSource.skipAutoHistory });
+    });
+
+    btnVestClose?.addEventListener('click', closeActaVestimenta);
+    btnVestPrint?.addEventListener('click', printVestimentaOficio);
+    btnVestDownloadPdf?.addEventListener('click', downloadVestimentaPdf);
+    btnVestSendPdf?.addEventListener('click', shareVestimentaPdf);
+
+    // Casillas táctiles X
+    document.querySelectorAll('[data-vest-q]').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        const q = opt.getAttribute('data-vest-q');
+        const val = opt.getAttribute('data-vest-val');
+        vestState.checks[q] = vestState.checks[q] === val ? '' : val;
+        renderVestChecks();
+      });
+    });
+
+    const vestHourIds = new Set(['vestAHoraH', 'vestB1HoraH', 'vestB2HoraH']);
+    const vestMinIds = new Set(['vestAHoraM', 'vestB1HoraM', 'vestB2HoraM']);
+
+    // Edición inline en MAYÚSCULAS (respetando mes capitalizado, encabezado unidad y campos numéricos de hora)
+    vestimentaOverlay.querySelectorAll('.acta-editable').forEach((el) => {
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          el.blur();
+        }
+      });
+      el.addEventListener('blur', () => {
+        if (el.id === 'vestUnidadHeader') return;
+        if (vestHourIds.has(el.id) || vestMinIds.has(el.id)) {
+          const digits = (el.textContent || '').replace(/\D/g, '').slice(0, 2);
+          if (!digits) {
+            el.textContent = '';
+            return;
+          }
+          const max = vestHourIds.has(el.id) ? 23 : 59;
+          el.textContent = pad2(Math.min(max, parseInt(digits, 10) || 0));
+          return;
+        }
+        if (el.id === 'vestB1Mes') {
+          const raw = cleanVal(el.textContent);
+          el.textContent = raw ? raw.charAt(0).toLocaleUpperCase('es-CL') + raw.slice(1).toLocaleLowerCase('es-CL') : '';
+        } else if (el.id === 'vestRun') {
+          el.textContent = formatRutValue(el.textContent);
+        } else {
+          el.textContent = cleanVal(el.textContent);
+        }
+      });
+    });
+
+    window.addEventListener('resize', fitVestPagesToScreen);
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('printing-vestimenta');
+      fitVestPagesToScreen();
+    });
+  }
+
+  function getVestimentaSnapshot() {
+    const val = (el) => cleanVal(el?.textContent);
+    const raw = (el) => (el?.textContent || '').trim();
+    return {
+      calidad: vestState.calidad,
+      checks: { ...vestState.checks },
+      unidadHeader: raw(vestEl.unidadHeader) || 'Brigada de Investigación Criminal San Javier',
+      anexoNum: val(vestEl.anexoNum),
+      anexoAnio: val(vestEl.anexoAnio),
+      nombre: val(vestEl.nombre),
+      run: val(vestEl.run),
+      aFecha: val(vestEl.aFecha),
+      aHoraH: val(vestEl.aHoraH),
+      aHoraM: val(vestEl.aHoraM),
+      aCiudadLugar: val(vestEl.aCiudadLugar),
+      a1Det1: val(vestEl.a1Det1),
+      a1Det2: val(vestEl.a1Det2),
+      a2Det1: val(vestEl.a2Det1),
+      a2Det2: val(vestEl.a2Det2),
+      a3Resultado: val(vestEl.a3Resultado),
+      a3Obs: val(vestEl.a3Obs),
+      p1F1Grado: val(vestEl.p1F1Grado),
+      p1F1Nombre: val(vestEl.p1F1Nombre),
+      p1F2Grado: val(vestEl.p1F2Grado),
+      p1F2Nombre: val(vestEl.p1F2Nombre),
+      b1Ciudad: val(vestEl.b1Ciudad),
+      b1Dia: val(vestEl.b1Dia),
+      b1Mes: raw(vestEl.b1Mes),
+      b1Anio: val(vestEl.b1Anio),
+      b1HoraH: val(vestEl.b1HoraH),
+      b1HoraM: val(vestEl.b1HoraM),
+      b1Dependencias: val(vestEl.b1Dependencias),
+      b1_1Det1: val(vestEl.b1_1Det1),
+      b1_1Det2: val(vestEl.b1_1Det2),
+      b1_2Det1: val(vestEl.b1_2Det1),
+      b1_2Det2: val(vestEl.b1_2Det2),
+      b1Obs: val(vestEl.b1Obs),
+      b2Fecha: val(vestEl.b2Fecha),
+      b2HoraH: val(vestEl.b2HoraH),
+      b2HoraM: val(vestEl.b2HoraM),
+      b2CiudadLugar: val(vestEl.b2CiudadLugar),
+      b2Res1: val(vestEl.b2Res1),
+      b2Res2: val(vestEl.b2Res2),
+      b2Obs: val(vestEl.b2Obs),
+      p2F1Grado: val(vestEl.p2F1Grado),
+      p2F1Nombre: val(vestEl.p2F1Nombre),
+      p2F2Grado: val(vestEl.p2F2Grado),
+      p2F2Nombre: val(vestEl.p2F2Nombre),
+      signatures: {
+        p1_func1: actaState.signatures.vest_p1_func1,
+        p1_func2: actaState.signatures.vest_p1_func2,
+        detenido: actaState.signatures.vest_detenido,
+        p2_func1: actaState.signatures.vest_p2_func1,
+        p2_func2: actaState.signatures.vest_p2_func2
+      }
+    };
+  }
+
+  function buildVestimentaPdfFilename(snap) {
+    const nombre = (snap.nombre || 'SIN_NOMBRE')
+      .replace(/[^A-Z0-9Ñ]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 36);
+    const anexoPart = snap.anexoNum ? `_ANEXO_${snap.anexoNum.replace(/[^A-Z0-9Ñ]+/g, '_')}` : '';
+    return `ACTA_REGISTRO_VESTIMENTAS_${snap.calidad}_${nombre}${anexoPart}.pdf`;
+  }
+
+  function printVestimentaOficio() {
+    document.body.classList.add('printing-vestimenta');
+    setTimeout(() => window.print(), 80);
+  }
+
+  async function buildVestimentaVectorPdfBlob(snap) {
+    // 2 páginas Oficio Chileno: 216 x 330 mm (612 x 936 pt), margen izq 36mm (102 pt), der 15mm (42.5 pt)
+    const pageW = 612;
+    const pageH = 936;
+    const marginL = 102;
+    const marginR = 42.5;
+    const contentW = pageW - marginL - marginR; // 467.5 pt
+    const fs = 9.5;
+    const lineH = 12.8;
+    const words = getVestDynamicWords(snap.calidad);
+
+    const mCanvas = document.createElement('canvas');
+    const mCtx = mCanvas.getContext('2d');
+    function measurePt(text, size, bold = false) {
+      mCtx.font = `${bold ? 'bold ' : ''}${size}px Arial, Helvetica, sans-serif`;
+      return mCtx.measureText(text || '').width;
+    }
+
+    function wrapPt(text, maxW, size, bold = false) {
+      const clean = sanitizeWinAnsi(text);
+      if (!clean) return [''];
+      const arr = clean.split(/\s+/).filter(Boolean);
+      const out = [];
+      let cur = arr[0] || '';
+      for (let i = 1; i < arr.length; i++) {
+        const cand = `${cur} ${arr[i]}`;
+        if (measurePt(cand, size, bold) <= maxW) cur = cand;
+        else {
+          out.push(cur);
+          cur = arr[i];
+        }
+      }
+      if (cur) out.push(cur);
+      return out;
+    }
+
+    // Preparar las 5 firmas JPEG
+    const sigObjs = {};
+    const p1Imgs = [];
+    const p2Imgs = [];
+    let nextImgId = 9; // 1:Catalog, 2:Pages, 3:Page1, 4:Page2, 5:F1, 6:F2, 7:Cont1, 8:Cont2
+    for (const [k, pageNum] of [
+      ['p1_func1', 1], ['p1_func2', 1],
+      ['detenido', 2], ['p2_func1', 2], ['p2_func2', 2]
+    ]) {
+      if (snap.signatures[k]) {
+        const jpeg = await buildSignatureJpegBytes(snap.signatures[k]);
+        if (jpeg) {
+          const obj = { ...jpeg, objId: nextImgId++, name: `/ImV${k}` };
+          sigObjs[k] = obj;
+          if (pageNum === 1) p1Imgs.push(obj);
+          else p2Imgs.push(obj);
+        }
+      }
+    }
+
+    function drawBoxCheck(ops, x, baselineY, checked) {
+      const sz = 11.5;
+      ops.push({ type: 'rect', x, yTop: baselineY - sz + 2.2, w: sz, h: sz, lw: 0.9 });
+      if (checked) {
+        const xw = measurePt('X', 9, true);
+        ops.push({ type: 'text', x: x + (sz - xw) / 2, y: baselineY - 0.5, size: 9, bold: true, text: 'X' });
+      }
+    }
+
+    function drawLabeledLine(ops, x, y, label, val, endX, opts = {}) {
+      let lx = x;
+      if (label) {
+        ops.push({ type: 'text', x: lx, y, size: fs, bold: Boolean(opts.boldLabel), text: label });
+        lx += measurePt(label, fs, Boolean(opts.boldLabel)) + 5;
+      }
+      ops.push({ type: 'line', x1: lx, y1: y + 2, x2: endX, y2: y + 2, lw: 0.75 });
+      if (val) {
+        const vw = measurePt(val, fs, true);
+        const tx = opts.center ? lx + Math.max(2, (endX - lx - vw) / 2) : lx + 3;
+        ops.push({ type: 'text', x: tx, y, size: fs, bold: true, text: val });
+      }
+    }
+
+    function drawSignSection(ops, startY, titleTxt, grado, nombre, sigKey) {
+      const sx = marginL + 36;
+      const sw = contentW - 36;
+      const tw = measurePt(titleTxt, 9.2, true);
+      ops.push({ type: 'text', x: sx, y: startY, size: 9.2, bold: true, text: titleTxt });
+      ops.push({ type: 'line', x1: sx, y1: startY + 2, x2: sx + tw, y2: startY + 2, lw: 0.8 });
+
+      const lineY = startY + 40;
+      const c1W = sw * 0.27;
+      const c2W = sw * 0.37;
+      const c3W = sw * 0.32;
+      const gap = sw * 0.02;
+      const c1X = sx;
+      const c2X = c1X + c1W + gap;
+      const c3X = c2X + c2W + gap;
+
+      // Grado
+      ops.push({ type: 'line', x1: c1X, y1: lineY, x2: c1X + c1W, y2: lineY, lw: 0.75 });
+      if (grado) {
+        const gw = measurePt(grado, 8.8, true);
+        ops.push({ type: 'text', x: c1X + Math.max(2, (c1W - gw) / 2), y: lineY - 3, size: 8.8, bold: true, text: grado });
+      }
+      const glw = measurePt('Grado', 9.2, false);
+      ops.push({ type: 'text', x: c1X + (c1W - glw) / 2, y: lineY + 12, size: 9.2, bold: false, text: 'Grado' });
+
+      // Nombre
+      ops.push({ type: 'line', x1: c2X, y1: lineY, x2: c2X + c2W, y2: lineY, lw: 0.75 });
+      if (nombre) {
+        const nw = measurePt(nombre, 8.8, true);
+        ops.push({ type: 'text', x: c2X + Math.max(2, (c2W - nw) / 2), y: lineY - 3, size: 8.8, bold: true, text: nombre });
+      }
+      const nlw = measurePt('Nombre', 9.2, false);
+      ops.push({ type: 'text', x: c2X + (c2W - nlw) / 2, y: lineY + 12, size: 9.2, bold: false, text: 'Nombre' });
+
+      // Firma
+      ops.push({ type: 'line', x1: c3X, y1: lineY, x2: c3X + c3W, y2: lineY, lw: 0.75 });
+      const im = sigObjs[sigKey];
+      if (im) {
+        const maxW = c3W - 8;
+        const maxH = 34;
+        const ratio = Math.min(maxW / im.width, maxH / im.height);
+        const drawW = Number((im.width * ratio).toFixed(2));
+        const drawH = Number((im.height * ratio).toFixed(2));
+        const drawX = Number((c3X + (c3W - drawW) / 2).toFixed(2));
+        const drawPdfY = Number((pageH - (lineY - 1)).toFixed(2));
+        ops.push({ type: 'image', name: im.name, x: drawX, yPdf: drawPdfY, w: drawW, h: drawH });
+      }
+      const flw = measurePt('Firma', 9.2, false);
+      ops.push({ type: 'text', x: c3X + (c3W - flw) / 2, y: lineY + 12, size: 9.2, bold: false, text: 'Firma' });
+
+      return lineY + 28;
+    }
+
+    // ==================== PÁGINA 1 ====================
+    const ops1 = [];
+    let y = 46;
+
+    const instTxt = 'POLICÍA DE INVESTIGACIONES DE CHILE';
+    const instW = measurePt(instTxt, 10.2, true);
+    const unitW = measurePt(snap.unidadHeader, 9.6, true);
+    ops1.push({ type: 'text', x: marginL, y, size: 10.2, bold: true, text: instTxt });
+    ops1.push({ type: 'text', x: marginL + (instW - unitW) / 2, y: y + 12.5, size: 9.6, bold: true, text: snap.unidadHeader });
+
+    const anexoRight = pageW - marginR;
+    const anexoLbl = 'ANEXO N° ';
+    const anexoLblW = measurePt(anexoLbl, 9.8, true);
+    const aNumW = 54;
+    const aAnioW = 28;
+    const aStartX = anexoRight - aAnioW - 6 - aNumW - anexoLblW;
+    ops1.push({ type: 'text', x: aStartX, y, size: 9.8, bold: true, text: anexoLbl });
+    ops1.push({ type: 'line', x1: aStartX + anexoLblW, y1: y + 2, x2: aStartX + anexoLblW + aNumW, y2: y + 2, lw: 0.75 });
+    if (snap.anexoNum) {
+      const w = measurePt(snap.anexoNum, 9.8, true);
+      ops1.push({ type: 'text', x: aStartX + anexoLblW + Math.max(2, (aNumW - w) / 2), y, size: 9.8, bold: true, text: snap.anexoNum });
+    }
+    ops1.push({ type: 'text', x: aStartX + anexoLblW + aNumW + 2, y, size: 9.8, bold: true, text: `/${snap.anexoAnio}` });
+
+    y += 38;
+    const title1 = `ACTA DE REGISTRO DE VESTIMENTAS DE ${words.DETENIDOS}`;
+    const t1W = measurePt(title1, 10.5, true);
+    const t1X = marginL + (contentW - t1W) / 2;
+    ops1.push({ type: 'text', x: t1X, y, size: 10.5, bold: true, text: title1 });
+    ops1.push({ type: 'line', x1: t1X, y1: y + 2.2, x2: t1X + t1W, y2: y + 2.2, lw: 0.95 });
+    y += 26;
+
+    // I. Identificación
+    const sec1Txt = `Identificación del ${words.Detenido}:`;
+    ops1.push({ type: 'text', x: marginL, y, size: 10, bold: true, text: 'I.' });
+    ops1.push({ type: 'text', x: marginL + 16, y, size: 10, bold: true, text: sec1Txt });
+    ops1.push({ type: 'line', x1: marginL + 16, y1: y + 2, x2: marginL + 16 + measurePt(sec1Txt, 10, true), y2: y + 2, lw: 0.85 });
+    y += 20;
+
+    drawLabeledLine(ops1, marginL + 20, y, 'Nombre y Apellidos:', snap.nombre, marginL + 380);
+    y += 18;
+    drawLabeledLine(ops1, marginL + 20, y, 'RUN/Pasaporte:', snap.run, marginL + 380);
+    y += 26;
+
+    // II. Registro de vestimentas
+    const sec2Txt = 'Registro de vestimentas:';
+    ops1.push({ type: 'text', x: marginL, y, size: 10, bold: true, text: 'II.' });
+    ops1.push({ type: 'text', x: marginL + 16, y, size: 10, bold: true, text: sec2Txt });
+    ops1.push({ type: 'line', x1: marginL + 16, y1: y + 2, x2: marginL + 16 + measurePt(sec2Txt, 10, true), y2: y + 2, lw: 0.85 });
+    y += 18;
+
+    // a) En el Lugar de la Detención / Arresto
+    ops1.push({ type: 'text', x: marginL + 16, y, size: 10, bold: true, text: 'a)' });
+    ops1.push({ type: 'text', x: marginL + 32, y, size: 10, bold: true, text: words.lugar_detencion });
+    ops1.push({ type: 'line', x1: marginL + 32, y1: y + 2, x2: marginL + 32 + measurePt(words.lugar_detencion, 10, true), y2: y + 2, lw: 0.85 });
+    y += 18;
+
+    drawLabeledLine(ops1, marginL + 38, y, 'Fecha:', snap.aFecha, marginL + 148, { center: true });
+    y += 16;
+    // Hora HH : MM
+    const hLbl = 'Hora:';
+    ops1.push({ type: 'text', x: marginL + 38, y, size: fs, bold: false, text: hLbl });
+    const hx1 = marginL + 38 + measurePt(hLbl, fs, false) + 5;
+    ops1.push({ type: 'line', x1: hx1, y1: y + 2, x2: hx1 + 24, y2: y + 2, lw: 0.75 });
+    if (snap.aHoraH) ops1.push({ type: 'text', x: hx1 + 6, y, size: fs, bold: true, text: snap.aHoraH });
+    ops1.push({ type: 'text', x: hx1 + 26, y, size: fs, bold: false, text: ':' });
+    const hx2 = hx1 + 31;
+    ops1.push({ type: 'line', x1: hx2, y1: y + 2, x2: hx2 + 24, y2: y + 2, lw: 0.75 });
+    if (snap.aHoraM) ops1.push({ type: 'text', x: hx2 + 6, y, size: fs, bold: true, text: snap.aHoraM });
+    y += 16;
+    drawLabeledLine(ops1, marginL + 38, y, 'Ciudad y Lugar:', snap.aCiudadLugar, marginL + 320);
+    y += 24;
+
+    // Pregunta a1) y a2)
+    function drawVestQuestion(ops, numStr, qText, checkKey, det1, det2, leftX, bodyX) {
+      ops.push({ type: 'text', x: leftX, y, size: fs, bold: true, text: numStr });
+      wrapPt(qText, pageW - marginR - bodyX, fs, true).forEach((ln) => {
+        ops.push({ type: 'text', x: bodyX, y, size: fs, bold: true, text: ln });
+        y += lineH;
+      });
+      y += 4;
+      ops.push({ type: 'text', x: bodyX, y, size: fs, bold: false, text: 'Si' });
+      drawBoxCheck(ops, bodyX + 16, y, snap.checks[checkKey] === 'si');
+      ops.push({ type: 'text', x: bodyX + 120, y, size: fs, bold: false, text: 'No' });
+      drawBoxCheck(ops, bodyX + 138, y, snap.checks[checkKey] === 'no');
+      y += 18;
+      drawLabeledLine(ops, bodyX, y, 'Detallar:', det1, pageW - marginR);
+      y += 16;
+      drawLabeledLine(ops, bodyX, y, '', det2, pageW - marginR);
+      y += 20;
+    }
+
+    drawVestQuestion(
+      ops1, 'a1)',
+      `El ${words.detenido} declara que porta armas de fuego, cortopunzante o cualquier otro elemento que pueda causar lesiones o que pudieran constituir evidencia?`,
+      'a1', snap.a1Det1, snap.a1Det2, marginL + 36, marginL + 60
+    );
+
+    drawVestQuestion(
+      ops1, 'a2)',
+      `El ${words.detenido} declara que ha ingerido o se ha introducido en su cuerpo elementos que puedan causar lesiones o que pudieran constituir evidencia.`,
+      'a2', snap.a2Det1, snap.a2Det2, marginL + 36, marginL + 60
+    );
+
+    // a3)
+    ops1.push({ type: 'text', x: marginL + 36, y, size: fs, bold: true, text: 'a3)' });
+    ops1.push({ type: 'text', x: marginL + 60, y, size: fs, bold: true, text: 'Registro de vestimentas realizado por los Funcionarios Policiales:' });
+    y += 18;
+    drawLabeledLine(ops1, marginL + 60, y, 'Resultado del Registro:', snap.a3Resultado, pageW - marginR);
+    y += 22;
+    drawLabeledLine(ops1, marginL + 60, y, 'Observaciones:', snap.a3Obs, pageW - marginR);
+    y += 14;
+    const noteA3 = `(Agregar por ejemplo que esta acta se elaboró posteriormente, indicando fecha, hora y lugar o que el registro tuvo que ser realizado por un funcionario de un género distinto que el ${words.detenido})`;
+    wrapPt(noteA3, pageW - marginR - (marginL + 60), 8.9, false).forEach((ln) => {
+      ops1.push({ type: 'text', x: marginL + 60, y, size: 8.9, bold: false, text: ln });
+      y += 11.5;
+    });
+
+    y = Math.max(y + 18, 710);
+    y = drawSignSection(ops1, y, 'FUNCIONARIO POLICIAL QUE REALIZÓ EL REGISTRO:', snap.p1F1Grado, snap.p1F1Nombre, 'p1_func1');
+    y += 14;
+    drawSignSection(ops1, y, 'FUNCIONARIOS POLICIALES QUE PRESENCIAN LA DILIGENCIA:', snap.p1F2Grado, snap.p1F2Nombre, 'p1_func2');
+
+    // ==================== PÁGINA 2 ====================
+    const ops2 = [];
+    y = 52;
+
+    ops2.push({ type: 'text', x: marginL + 16, y, size: 10, bold: true, text: 'b)' });
+    ops2.push({ type: 'text', x: marginL + 32, y, size: 10, bold: true, text: 'En la Unidad Policial:' });
+    ops2.push({ type: 'line', x1: marginL + 32, y1: y + 2, x2: marginL + 32 + measurePt('En la Unidad Policial:', 10, true), y2: y + 2, lw: 0.85 });
+    y += 20;
+
+    ops2.push({ type: 'text', x: marginL + 36, y, size: 9.6, bold: true, text: `b1) Información proporcionada por el ${words.detenido}:` });
+    y += 18;
+
+    const b1Para =
+      `En ${snap.b1Ciudad || 'SAN JAVIER'}, a ${snap.b1Dia || '__'} días del mes de ${snap.b1Mes || '________'} del año ${snap.b1Anio || '2026'}, ` +
+      `siendo las ${snap.b1HoraH || '__'}:${snap.b1HoraM || '__'} horas, en dependencias de ${snap.b1Dependencias || 'BICRIM SAN JAVIER'} ` +
+      `${words.persona_detenida} declara lo siguiente:`;
+    wrapPt(b1Para, contentW - 36, fs, false).forEach((ln) => {
+      ops2.push({ type: 'text', x: marginL + 36, y, size: fs, bold: false, text: ln });
+      y += 14.5;
+    });
+    y += 8;
+
+    drawVestQuestion(
+      ops2, '-',
+      '¿Porta usted armas de fuego, cortopunzante o cualquier otro elemento que pueda causar lesiones o que pudieran constituir evidencia?',
+      'b1_1', snap.b1_1Det1, snap.b1_1Det2, marginL + 36, marginL + 52
+    );
+
+    drawVestQuestion(
+      ops2, '-',
+      '¿Ha ingerido o se ha introducido en su cuerpo elementos que puedan causar lesiones o que pudieran constituir evidencia?',
+      'b1_2', snap.b1_2Det1, snap.b1_2Det2, marginL + 36, marginL + 52
+    );
+
+    // Observaciones b1
+    const obsB1Lbl = 'Observaciones:';
+    ops2.push({ type: 'text', x: marginL + 36, y, size: fs, bold: true, text: obsB1Lbl });
+    ops2.push({ type: 'line', x1: marginL + 36, y1: y + 2, x2: marginL + 36 + measurePt(obsB1Lbl, fs, true), y2: y + 2, lw: 0.8 });
+    ops2.push({ type: 'text', x: marginL + 36 + measurePt(obsB1Lbl, fs, true) + 4, y, size: 9.1, bold: false, text: `(consignar por ejemplo: "El ${words.detenido} se niega a firmar esta acta")` });
+    y += 18;
+    drawLabeledLine(ops2, marginL + 36, y, '', snap.b1Obs, pageW - marginR);
+    y += 46;
+
+    // Firma centrada del detenido / arrestado
+    const detLineW = 155;
+    const detLineX = marginL + (contentW - detLineW) / 2;
+    const detIm = sigObjs.detenido;
+    if (detIm) {
+      const maxW = detLineW - 10;
+      const maxH = 38;
+      const ratio = Math.min(maxW / detIm.width, maxH / detIm.height);
+      const drawW = Number((detIm.width * ratio).toFixed(2));
+      const drawH = Number((detIm.height * ratio).toFixed(2));
+      const drawX = Number((detLineX + (detLineW - drawW) / 2).toFixed(2));
+      const drawPdfY = Number((pageH - (y - 1)).toFixed(2));
+      ops2.push({ type: 'image', name: detIm.name, x: drawX, yPdf: drawPdfY, w: drawW, h: drawH });
+    }
+    ops2.push({ type: 'line', x1: detLineX, y1: y, x2: detLineX + detLineW, y2: y, lw: 0.8 });
+    const detCap = `Firma del ${words.detenido}`;
+    const detCapW = measurePt(detCap, 9.3, false);
+    ops2.push({ type: 'text', x: detLineX + (detLineW - detCapW) / 2, y: y + 12.5, size: 9.3, bold: false, text: detCap });
+    y += 32;
+
+    // b2)
+    ops2.push({ type: 'text', x: marginL + 36, y, size: 9.6, bold: true, text: 'b2) Registro de vestimentas realizado por los Funcionarios Policiales:' });
+    y += 18;
+
+    drawLabeledLine(ops2, marginL + 38, y, 'Fecha:', snap.b2Fecha, marginL + 148, { center: true });
+    y += 16;
+    ops2.push({ type: 'text', x: marginL + 38, y, size: fs, bold: false, text: 'Hora:' });
+    const bhx1 = marginL + 38 + measurePt('Hora:', fs, false) + 5;
+    ops2.push({ type: 'line', x1: bhx1, y1: y + 2, x2: bhx1 + 24, y2: y + 2, lw: 0.75 });
+    if (snap.b2HoraH) ops2.push({ type: 'text', x: bhx1 + 6, y, size: fs, bold: true, text: snap.b2HoraH });
+    ops2.push({ type: 'text', x: bhx1 + 26, y, size: fs, bold: false, text: ':' });
+    const bhx2 = bhx1 + 31;
+    ops2.push({ type: 'line', x1: bhx2, y1: y + 2, x2: bhx2 + 24, y2: y + 2, lw: 0.75 });
+    if (snap.b2HoraM) ops2.push({ type: 'text', x: bhx2 + 6, y, size: fs, bold: true, text: snap.b2HoraM });
+    y += 16;
+    drawLabeledLine(ops2, marginL + 38, y, 'Ciudad y Lugar:', snap.b2CiudadLugar, marginL + 320);
+    y += 20;
+
+    // Tipo de registro realizado
+    const trLbl = 'Tipo de registro realizado:';
+    ops2.push({ type: 'text', x: marginL + 36, y, size: fs, bold: true, text: trLbl });
+    const tx1 = marginL + 36 + measurePt(trLbl, fs, true) + 12;
+    drawBoxCheck(ops2, tx1, y, snap.checks.b2_tipo === 'superficial');
+    ops2.push({ type: 'text', x: tx1 + 16, y, size: fs, bold: false, text: 'Superficial' });
+    const tx2 = tx1 + 86;
+    drawBoxCheck(ops2, tx2, y, snap.checks.b2_tipo === 'detallado');
+    ops2.push({ type: 'text', x: tx2 + 16, y, size: fs, bold: false, text: 'Detallado' });
+    y += 22;
+
+    // Resultado del registro b2
+    ops2.push({ type: 'text', x: marginL + 36, y, size: fs, bold: true, text: 'Resultado del registro (detallar los elementos encontrados)' });
+    y += 18;
+    drawLabeledLine(ops2, marginL + 36, y, '', snap.b2Res1, pageW - marginR);
+    y += 18;
+    drawLabeledLine(ops2, marginL + 36, y, '', snap.b2Res2, pageW - marginR);
+    y += 22;
+
+    // Observaciones b2
+    ops2.push({ type: 'text', x: marginL + 36, y, size: fs, bold: true, text: 'Observaciones:' });
+    ops2.push({ type: 'line', x1: marginL + 36, y1: y + 2, x2: marginL + 36 + measurePt('Observaciones:', fs, true), y2: y + 2, lw: 0.8 });
+    y += 18;
+    drawLabeledLine(ops2, marginL + 36, y, '', snap.b2Obs, pageW - marginR);
+
+    y = Math.max(y + 22, 710);
+    y = drawSignSection(ops2, y, 'FUNCIONARIO POLICIAL QUE REALIZÓ EL REGISTRO:', snap.p2F1Grado, snap.p2F1Nombre, 'p2_func1');
+    y += 14;
+    drawSignSection(ops2, y, 'FUNCIONARIOS POLICIALES QUE PRESENCIAN LA DILIGENCIA:', snap.p2F2Grado, snap.p2F2Nombre, 'p2_func2');
+
+    // Helper para compilar ops -> bytes stream PDF
+    const asciiEnc = new TextEncoder();
+    function compileOpsToBytes(ops) {
+      const chunks = [asciiEnc.encode('0 0 0 rg 0 0 0 RG\n')];
+      ops.forEach((op) => {
+        if (op.type === 'image') {
+          chunks.push(asciiEnc.encode(`q\n${op.w} 0 0 ${op.h} ${op.x} ${op.yPdf} cm\n${op.name} Do\nQ\n`));
+        } else if (op.type === 'line') {
+          const py1 = (pageH - op.y1).toFixed(2);
+          const py2 = (pageH - op.y2).toFixed(2);
+          chunks.push(asciiEnc.encode(`${op.lw} w ${op.x1.toFixed(2)} ${py1} m ${op.x2.toFixed(2)} ${py2} l S\n`));
+        } else if (op.type === 'rect') {
+          const pyBottom = (pageH - (op.yTop + op.h)).toFixed(2);
+          chunks.push(asciiEnc.encode(`${op.lw} w ${op.x.toFixed(2)} ${pyBottom} ${op.w.toFixed(2)} ${op.h.toFixed(2)} re S\n`));
+        } else if (op.type === 'text') {
+          const py = (pageH - op.y).toFixed(2);
+          const fontRef = op.bold ? '/F2' : '/F1';
+          chunks.push(asciiEnc.encode(`BT ${fontRef} ${op.size} Tf 1 0 0 1 ${op.x.toFixed(2)} ${py} Tm `));
+          chunks.push(encodeWinAnsiPdfLiteral(op.text));
+          chunks.push(asciiEnc.encode(' Tj ET\n'));
+        }
+      });
+      let len = 0;
+      chunks.forEach((c) => { len += c.length; });
+      const out = new Uint8Array(len);
+      let p = 0;
+      chunks.forEach((c) => { out.set(c, p); p += c.length; });
+      return out;
+    }
+
+    const content1Bytes = compileOpsToBytes(ops1);
+    const content2Bytes = compileOpsToBytes(ops2);
+
+    // Ensamblar PDF 1.4 de 2 páginas
+    const pdfChunks = [];
+    let byteOffset = 0;
+    function pushBytes(u8) { pdfChunks.push(u8); byteOffset += u8.length; }
+    function pushStr(s) { pushBytes(asciiEnc.encode(s)); }
+
+    const allImgObjs = [...p1Imgs, ...p2Imgs];
+    const totalObjs = 8 + allImgObjs.length;
+    const offsets = [0];
+
+    pushStr('%PDF-1.4\n');
+    pushBytes(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+
+    offsets[1] = byteOffset;
+    pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+    offsets[2] = byteOffset;
+    pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>\nendobj\n');
+
+    const xobj1Str = p1Imgs.length
+      ? ` /XObject << ${p1Imgs.map((im) => `${im.name} ${im.objId} 0 R`).join(' ')} >>`
+      : '';
+    offsets[3] = byteOffset;
+    pushStr(
+      `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(2)} ${pageH.toFixed(2)}] ` +
+      `/Resources << /Font << /F1 5 0 R /F2 6 0 R >>${xobj1Str} >> /Contents 7 0 R >>\nendobj\n`
+    );
+
+    const xobj2Str = p2Imgs.length
+      ? ` /XObject << ${p2Imgs.map((im) => `${im.name} ${im.objId} 0 R`).join(' ')} >>`
+      : '';
+    offsets[4] = byteOffset;
+    pushStr(
+      `4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(2)} ${pageH.toFixed(2)}] ` +
+      `/Resources << /Font << /F1 5 0 R /F2 6 0 R >>${xobj2Str} >> /Contents 8 0 R >>\nendobj\n`
+    );
+
+    offsets[5] = byteOffset;
+    pushStr('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n');
+
+    offsets[6] = byteOffset;
+    pushStr('6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n');
+
+    offsets[7] = byteOffset;
+    pushStr(`7 0 obj\n<< /Length ${content1Bytes.length} >>\nstream\n`);
+    pushBytes(content1Bytes);
+    pushStr('endstream\nendobj\n');
+
+    offsets[8] = byteOffset;
+    pushStr(`8 0 obj\n<< /Length ${content2Bytes.length} >>\nstream\n`);
+    pushBytes(content2Bytes);
+    pushStr('endstream\nendobj\n');
+
+    allImgObjs.forEach((im) => {
+      offsets[im.objId] = byteOffset;
+      pushStr(
+        `${im.objId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} ` +
+        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`
+      );
+      pushBytes(im.bytes);
+      pushStr('\nendstream\nendobj\n');
+    });
+
+    const xrefOffset = byteOffset;
+    pushStr(`xref\n0 ${totalObjs + 1}\n`);
+    pushStr('0000000000 65535 f \n');
+    for (let i = 1; i <= totalObjs; i++) {
+      pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+    }
+    pushStr(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+
+    return new Blob(pdfChunks, { type: 'application/pdf' });
+  }
+
+  async function downloadVestimentaPdf() {
+    try {
+      showToast('Generando PDF Registro de Vestimentas (2 págs)...');
+      const snap = getVestimentaSnapshot();
+      const blob = await buildVestimentaVectorPdfBlob(snap);
+      downloadBlob(blob, buildVestimentaPdfFilename(snap));
+      showToast('PDF Registro de Vestimentas descargado');
+    } catch (_) {
+      showToast('Error al generar el PDF de Vestimentas');
+    }
+  }
+
+  async function shareVestimentaPdf() {
+    try {
+      showToast('Generando PDF Registro de Vestimentas (2 págs)...');
+      const snap = getVestimentaSnapshot();
+      const blob = await buildVestimentaVectorPdfBlob(snap);
+      const filename = buildVestimentaPdfFilename(snap);
+      const file = new File([blob], filename, { type: 'application/pdf' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: `ACTA REGISTRO DE VESTIMENTAS - BICRIM SAN JAVIER`,
+          text: `ACTA DE REGISTRO DE VESTIMENTAS: ${snap.nombre || 'DOCUMENTO OFICIAL'}`,
+          files: [file]
+        });
+        showToast('PDF Registro de Vestimentas enviado');
+      } else {
+        downloadBlob(blob, filename);
+        showToast('PDF descargado. Adjúntalo para enviar.', 3600);
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      showToast('Error al compartir el PDF de Vestimentas');
+    }
+  }
+
   // Exponer puente compatible con ActaDerechosBridge
   window.ActaDerechosBridge = {
     publicarDatos: (datos) => {
@@ -2854,7 +3767,7 @@
   }
 
   function hasMeaningfulData(data) {
-    const ignore = new Set(['tipoIngreso', 'fechaDia', 'fechaMes', 'fechaAnio', 'horaHH', 'horaMM']);
+    const ignore = new Set(['tipoIngreso', 'sexoInforme', 'fechaDia', 'fechaMes', 'fechaAnio', 'horaHH', 'horaMM']);
     return FIELD_IDS.some((id) => !ignore.has(id) && cleanVal(data[id]) !== '');
   }
 
@@ -4137,6 +5050,335 @@
     }
   }
 
+  // ==================== INFORME WHATSAPP RESUMIDO (DETENIDO / ARRESTADO) ====================
+  const INFORME_ACRONYMS = new Set([
+    'CCP', 'PDI', 'BICRIM', 'SML', 'C.I.', 'RUC', 'RIT', 'ROL',
+    'RETACO', 'REORPE', 'VIF', 'CESFAM', 'SAR', 'SAMU', 'SAPU',
+    'N°', 'Nº', 'N.°', 'KM', 'II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX', 'X'
+  ]);
+  const INFORME_LOWER_WORDS = new Set([
+    'de', 'del', 'la', 'las', 'los', 'el', 'y', 'e', 'o', 'u',
+    'en', 'a', 'al', 'con', 'sin', 'por', 'para', 'su', 'sus'
+  ]);
+
+  function formatearPalabraInforme(token, isFirst) {
+    if (!token) return '';
+    // Conservar signos iniciales/finales (comas, puntos, paréntesis)
+    const m = token.match(/^([^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9°º.]*)([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9°º.]+)(.*)$/);
+    if (!m) return token;
+    const [, pre, core, post] = m;
+    const coreUpper = core.toLocaleUpperCase('es-CL');
+    if (INFORME_ACRONYMS.has(coreUpper) || /^N[°º]\.?$/.test(coreUpper)) {
+      return `${pre}${coreUpper}${post}`;
+    }
+    const coreLower = core.toLocaleLowerCase('es-CL');
+    if (!isFirst && INFORME_LOWER_WORDS.has(coreLower)) {
+      return `${pre}${coreLower}${post}`;
+    }
+    return `${pre}${coreLower.charAt(0).toLocaleUpperCase('es-CL')}${coreLower.slice(1)}${post}`;
+  }
+
+  function aTituloEspanol(texto, { lowercaseLeadingPhrase = false } = {}) {
+    const clean = (texto || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return '';
+    const words = clean.split(' ');
+    let result = words.map((w, idx) => formatearPalabraInforme(w, idx === 0)).join(' ');
+    if (lowercaseLeadingPhrase) {
+      result = result
+        .replace(/^Su Domicilio Particular\b/i, 'su domicilio particular')
+        .replace(/^Su Domicilio\b/i, 'su domicilio')
+        .replace(/^Domicilio Particular\b/i, 'domicilio particular')
+        .replace(/^Vía Pública\b/i, 'vía pública')
+        .replace(/^Via Publica\b/i, 'vía pública')
+        .replace(/^La Vía Pública\b/i, 'la vía pública');
+    }
+    return result;
+  }
+
+  function formatearFechaInformeGuia(d) {
+    const hoy = new Date();
+    const dia = d?.fechaDia ? pad2(d.fechaDia) : pad2(hoy.getDate());
+    const mesIdx = MONTHS_ES.indexOf(cleanVal(d?.fechaMes));
+    const mesShort = mesIdx >= 0 ? MONTHS_SHORT_ES[mesIdx] : MONTHS_SHORT_ES[hoy.getMonth()];
+    const anio = cleanVal(d?.fechaAnio) || String(hoy.getFullYear());
+    return `${dia}.${mesShort}.${anio}`;
+  }
+
+  function formatearNombreInforme(nombresApellidosRaw) {
+    const { nombres, apellidos } = splitNombresApellidos(nombresApellidosRaw);
+    const nom = nombres ? aTituloEspanol(nombres) : '';
+    const ape = apellidos ? apellidos.toLocaleUpperCase('es-CL') : '';
+    return [nom, ape].filter(Boolean).join(' ').trim();
+  }
+
+  function calcularEdadInforme(d) {
+    const edadDirecta = cleanVal(d?.edad).replace(/\s*AÑOS?$/i, '').trim();
+    if (edadDirecta) return edadDirecta;
+    const day = parseInt(d?.nacDia, 10);
+    const mon = parseInt(d?.nacMes, 10);
+    const yr = parseInt(d?.nacAnio, 10);
+    if (!day || !mon || !yr || yr < 1900 || mon < 1 || mon > 12 || day < 1 || day > 31) return '';
+    const hoy = new Date();
+    let edad = hoy.getFullYear() - yr;
+    const diffMes = (hoy.getMonth() + 1) - mon;
+    if (diffMes < 0 || (diffMes === 0 && hoy.getDate() < day)) edad--;
+    return edad >= 0 && edad <= 125 ? String(edad) : '';
+  }
+
+  function formatearMontoCLP(montoRaw) {
+    if (!montoRaw) return '';
+    const soloDigitos = String(montoRaw).replace(/[^\d]/g, '');
+    if (!soloDigitos || Number(soloDigitos) <= 0) return '';
+    return soloDigitos.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function combinarAntecedentesInforme(d) {
+    // Primero lo extraído de la Guía (Prontuario penal / Asetec) y al final Antecedentes adicionales,
+    // siempre separados por coma (", ") y nunca por " y ".
+    const baseParts = [
+      buildProntuarioText(d),
+      buildAsetecText(d)
+    ].filter(Boolean);
+    const extra = cleanVal(d?.antecedentesInforme);
+    const rawParts = extra ? [...baseParts, extra] : baseParts;
+
+    const unique = [];
+    rawParts.forEach((part) => {
+      const cleaned = part.replace(/[,.]\s*$/, '').trim();
+      if (!cleaned) return;
+      const lower = cleaned.toLowerCase();
+      const alreadyIncluded = unique.some((u) => {
+        const ul = u.toLowerCase();
+        return ul === lower || ul.includes(lower);
+      });
+      if (!alreadyIncluded) {
+        unique.push(cleaned);
+      }
+    });
+
+    if (!unique.length) return '';
+    return unique.map((u) => aTituloEspanol(u)).join(', ');
+  }
+
+  function formatearNacionalidadPorSexo(nacRaw, sexoRaw, estadoCivilRaw) {
+    let sexo = cleanVal(sexoRaw);
+    if (sexo !== 'HOMBRE' && sexo !== 'MUJER') {
+      const ec = cleanVal(estadoCivilRaw);
+      if (['SOLTERA', 'CASADA', 'DIVORCIADA', 'VIUDA', 'SEPARADA'].includes(ec)) {
+        sexo = 'MUJER';
+      } else {
+        sexo = 'HOMBRE';
+      }
+    }
+    const isMujer = sexo === 'MUJER';
+    const raw = cleanVal(nacRaw) || (isMujer ? 'CHILENA' : 'CHILENO');
+
+    const mapGenero = {
+      CHILENA: ['Chileno', 'Chilena'],
+      CHILENO: ['Chileno', 'Chilena'],
+      VENEZOLANA: ['Venezolano', 'Venezolana'],
+      VENEZOLANO: ['Venezolano', 'Venezolana'],
+      COLOMBIANA: ['Colombiano', 'Colombiana'],
+      COLOMBIANO: ['Colombiano', 'Colombiana'],
+      PERUANA: ['Peruano', 'Peruana'],
+      PERUANO: ['Peruano', 'Peruana'],
+      BOLIVIANA: ['Boliviano', 'Boliviana'],
+      BOLIVIANO: ['Boliviano', 'Boliviana'],
+      HAITIANA: ['Haitiano', 'Haitiana'],
+      HAITIANO: ['Haitiano', 'Haitiana'],
+      ARGENTINA: ['Argentino', 'Argentina'],
+      ARGENTINO: ['Argentino', 'Argentina'],
+      ECUATORIANA: ['Ecuatoriano', 'Ecuatoriana'],
+      ECUATORIANO: ['Ecuatoriano', 'Ecuatoriana'],
+      BRASILEÑA: ['Brasileño', 'Brasileña'],
+      BRASILEÑO: ['Brasileño', 'Brasileña'],
+      DOMINICANA: ['Dominicano', 'Dominicana'],
+      DOMINICANO: ['Dominicano', 'Dominicana'],
+      ESPAÑOLA: ['Español', 'Española'],
+      ESPAÑOL: ['Español', 'Española'],
+      ALEMANA: ['Alemán', 'Alemana'],
+      ALEMÁN: ['Alemán', 'Alemana'],
+      FRANCESA: ['Francés', 'Francesa'],
+      FRANCÉS: ['Francés', 'Francesa'],
+      PORTUGUESA: ['Portugués', 'Portuguesa'],
+      PORTUGUÉS: ['Portugués', 'Portuguesa'],
+      INGLESA: ['Inglés', 'Inglesa'],
+      INGLÉS: ['Inglés', 'Inglesa']
+    };
+
+    if (mapGenero[raw]) {
+      return isMujer ? mapGenero[raw][1] : mapGenero[raw][0];
+    }
+
+    // Regla general para otros gentilicios en -o / -a (respetando invariables como BELGA, CROATA)
+    const invariables = new Set(['BELGA', 'CROATA', 'MAYA', 'PERSA']);
+    if (!invariables.has(raw) && !raw.includes(' ')) {
+      if (!isMujer && raw.endsWith('A')) {
+        return aTituloEspanol(`${raw.slice(0, -1)}O`);
+      }
+      if (isMujer && raw.endsWith('O')) {
+        return aTituloEspanol(`${raw.slice(0, -1)}A`);
+      }
+    }
+
+    return aTituloEspanol(raw);
+  }
+
+  function generarInformeArrestado(customData = null) {
+    const d = customData || getFormData();
+    const unidad = 'BICRIM SAN JAVIER';
+    const motivo = cleanVal(d.detenidoPor) || 'ALIMENTO';
+    const fechaFormateada = formatearFechaInformeGuia(d);
+
+    const nombreCompleto = formatearNombreInforme(d.nombresApellidos) || 'SIN NOMBRE';
+    const nacVal = cleanVal(d.nacionalidad).replace(/^NACIONALIDAD\s+/i, '').trim();
+    const nacionalidad = nacVal ? `Nacionalidad ${aTituloEspanol(nacVal)}` : '';
+    const edadRaw = calcularEdadInforme(d);
+    const edadTexto = edadRaw ? `${edadRaw} Años` : '';
+    const rut = formatRutValue(d.cedulaIdentidad);
+    const rutTexto = rut
+      ? (/PASAPORTE/i.test(rut) ? aTituloEspanol(rut) : `C.I. N° ${rut}`)
+      : '';
+    const antecedentes = combinarAntecedentesInforme(d);
+    const montoFormateado = formatearMontoCLP(d.deudaAlimentos);
+
+    const lugarBase = cleanVal(d.lugarDetencion) || cleanVal(d.domicilio);
+    let lugarLimpio = lugarBase.replace(/^EN\s+/i, '').replace(/[.,]\s*$/, '').trim();
+    const comunaLimpia = cleanVal(d.comuna).replace(/[.,]\s*$/, '').trim();
+
+    let lugar = lugarLimpio ? aTituloEspanol(lugarLimpio, { lowercaseLeadingPhrase: true }) : '';
+    const comuna = comunaLimpia ? aTituloEspanol(comunaLimpia) : '';
+    if (comuna && lugar && !lugar.toLowerCase().includes(comuna.toLowerCase())) {
+      lugar = `${lugar}, ${comuna}`;
+    } else if (!lugar && comuna) {
+      lugar = comuna;
+    }
+
+    const destinoRaw = cleanVal(d.destinoTraslado).replace(/^(AL|A)\s+/i, '').replace(/\.\s*$/, '').trim();
+    const numOrdenEgreso = cleanVal(d.destinoTrasladoOtro).replace(/^N[°º]?\s*/i, '').replace(/\.\s*$/, '').trim();
+    const isDejadoLibertadOrden = destinoRaw === 'DEJADO EN LIBERTAD, ORDEN DE EGRESO N°';
+    const isDejadoLibertad = destinoRaw === 'DEJADO EN LIBERTAD' || destinoRaw.startsWith('DEJADO EN LIBERTAD');
+
+    // Línea de datos del arrestado
+    const detallesPersona = [
+      nacionalidad,
+      edadTexto,
+      rutTexto,
+      antecedentes
+    ].filter(Boolean).join(', ');
+
+    // Termina en coma si viene *Monto Adeudado*; si no, en punto.
+    const cierreLineaPersona = montoFormateado ? ',' : '.';
+    const lineaPersona = detallesPersona
+      ? `*${nombreCompleto}*, ${detallesPersona}${cierreLineaPersona}`
+      : `*${nombreCompleto}*${cierreLineaPersona}`;
+
+    // Párrafo final de procedimiento
+    let lineaProcedimiento = '';
+    if (isDejadoLibertadOrden) {
+      const egresoStr = numOrdenEgreso
+        ? `dejado en libertad, orden de egreso N° ${numOrdenEgreso}`
+        : 'dejado en libertad, orden de egreso N°';
+      lineaProcedimiento = lugar
+        ? `Arrestado en ${lugar}, posteriormente ${egresoStr}.`
+        : `${egresoStr.charAt(0).toUpperCase()}${egresoStr.slice(1)}.`;
+    } else if (isDejadoLibertad) {
+      const libStr = destinoRaw === 'DEJADO EN LIBERTAD'
+        ? 'dejado en libertad'
+        : `dejado en libertad${aTituloEspanol(destinoRaw.slice('DEJADO EN LIBERTAD'.length))}`;
+      lineaProcedimiento = lugar
+        ? `Arrestado en ${lugar}, posteriormente ${libStr}.`
+        : `${libStr.charAt(0).toUpperCase()}${libStr.slice(1)}.`;
+    } else {
+      const destino = destinoRaw ? aTituloEspanol(destinoRaw) : '';
+      if (lugar && destino) {
+        lineaProcedimiento = `Arrestado en ${lugar}, posteriormente trasladado al ${destino}.`;
+      } else if (lugar) {
+        lineaProcedimiento = `Arrestado en ${lugar}.`;
+      } else if (destino) {
+        lineaProcedimiento = `Trasladado al ${destino}.`;
+      }
+    }
+
+    const lineas = [
+      `${unidad} INFORMA ARRESTADO POR ${motivo}`,
+      `*${fechaFormateada}*`,
+      '',
+      'ARRESTADO',
+      lineaPersona
+    ];
+
+    // Regla: *Monto Adeudado* solo aparece si hay un monto ingresado (> 0)
+    if (montoFormateado) {
+      lineas.push(`*Monto Adeudado*: $ ${montoFormateado}.-`);
+    }
+
+    if (lineaProcedimiento) {
+      lineas.push('', lineaProcedimiento);
+    }
+
+    return lineas.join('\n');
+  }
+
+  function updateWaInformePreview() {
+    if (!waInformePreview) return;
+    waInformePreview.textContent = generarInformeArrestado();
+  }
+
+  function openInformeArrestadoModal() {
+    closeModal(shareModal);
+    updateWaInformePreview();
+    if (informeArrestadoModal) {
+      openModal(informeArrestadoModal);
+    } else {
+      enviarInformeWhatsApp();
+    }
+  }
+
+  function enviarInformeWhatsApp() {
+    const data = getFormData();
+    if (hasMeaningfulData(data)) {
+      saveCurrentToHistory({ silent: true });
+    }
+    const mensaje = generarInformeArrestado(data);
+    closeModal(shareModal);
+    closeModal(informeArrestadoModal);
+    closeModal(previewModal);
+    const url = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  async function copiarInformeWhatsApp() {
+    const mensaje = generarInformeArrestado();
+    const btn = document.getElementById('btnCopiarWhatsAppArrestado');
+    try {
+      await navigator.clipboard.writeText(mensaje);
+    } catch (_) {
+      const textarea = document.createElement('textarea');
+      textarea.value = mensaje;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+    showToast('Informe WhatsApp copiado');
+    if (btn) {
+      const textoOriginal = btn.dataset.origLabel || btn.textContent;
+      btn.dataset.origLabel = textoOriginal;
+      btn.textContent = '✅ ¡Copiado!';
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        btn.textContent = textoOriginal;
+      }, 2000);
+    }
+  }
+
+  window.generarInformeArrestado = generarInformeArrestado;
+  window.enviarInformeWhatsApp = enviarInformeWhatsApp;
+  window.copiarInformeWhatsApp = copiarInformeWhatsApp;
+
   function printAsPdf() {
     const data = getFormData();
     renderPrintDocument(data);
@@ -4160,8 +5402,9 @@
   }
 
   function closeModal(modal) {
+    if (!modal) return;
     modal.classList.add('hidden');
-    const anyOpen = [shareModal, previewModal, historyModal, actasMenuModal, actaSigModal, photoCropModal, actaOverlay, saludOverlay, entregaOverlay]
+    const anyOpen = [shareModal, informeArrestadoModal, previewModal, historyModal, actasMenuModal, actaSigModal, photoCropModal, actaOverlay, saludOverlay, vestimentaOverlay, entregaOverlay]
       .filter(Boolean)
       .some((m) => !m.classList.contains('hidden'));
     if (!anyOpen) {
@@ -4286,6 +5529,14 @@
       activeRecordId = null;
       form.reset();
       tipoIngresoEl.value = 'DETENIDO';
+      const sxEl = document.getElementById('sexoInforme');
+      if (sxEl) sxEl.value = 'HOMBRE';
+      const destEl = document.getElementById('destinoTraslado');
+      if (destEl) destEl.value = '';
+      const destOtroEl = document.getElementById('destinoTrasladoOtro');
+      if (destOtroEl) destOtroEl.value = '';
+      const antInfEl = document.getElementById('antecedentesInforme');
+      if (antInfEl) antInfEl.value = '';
       syncTipoIngresoUI();
       syncProntuarioUI(false);
       syncAsetecUI(false);
@@ -4312,22 +5563,26 @@
     btnSharePdfModal.addEventListener('click', () => sharePdfToWhatsApp());
     btnShareImage.addEventListener('click', shareOfficialImage);
     btnDownloadPdf.addEventListener('click', downloadOfficialPdf);
+    if (btnSendWaInformeModal) btnSendWaInformeModal.addEventListener('click', openInformeArrestadoModal);
     btnSendWaText.addEventListener('click', sendWhatsAppText);
     btnCopyText.addEventListener('click', copyWhatsAppText);
     btnPrintPdf.addEventListener('click', printAsPdf);
 
     window.addEventListener('beforeprint', () => {
-      if (entregaOverlay && !entregaOverlay.classList.contains('hidden')) {
-        document.body.classList.remove('printing-acta', 'printing-salud');
+      if (vestimentaOverlay && !vestimentaOverlay.classList.contains('hidden')) {
+        document.body.classList.remove('printing-acta', 'printing-salud', 'printing-entrega');
+        document.body.classList.add('printing-vestimenta');
+      } else if (entregaOverlay && !entregaOverlay.classList.contains('hidden')) {
+        document.body.classList.remove('printing-acta', 'printing-salud', 'printing-vestimenta');
         document.body.classList.add('printing-entrega');
       } else if (saludOverlay && !saludOverlay.classList.contains('hidden')) {
-        document.body.classList.remove('printing-acta', 'printing-entrega');
+        document.body.classList.remove('printing-acta', 'printing-entrega', 'printing-vestimenta');
         document.body.classList.add('printing-salud');
       } else if (actaOverlay && !actaOverlay.classList.contains('hidden')) {
-        document.body.classList.remove('printing-salud', 'printing-entrega');
+        document.body.classList.remove('printing-salud', 'printing-entrega', 'printing-vestimenta');
         document.body.classList.add('printing-acta');
       } else {
-        document.body.classList.remove('printing-acta', 'printing-salud', 'printing-entrega');
+        document.body.classList.remove('printing-acta', 'printing-salud', 'printing-entrega', 'printing-vestimenta');
         renderPrintDocument(getFormData());
       }
     });
@@ -4337,11 +5592,13 @@
   initSignaturePad();
   bindUppercaseAndSave();
   loadFormFromStorage();
+  updateWaInformePreview();
   syncHistoryToActaBridge(getHistory());
   updateHistoryBadge();
   initModals();
   initActaInteractions();
   initSaludInteractions();
+  initVestimentaInteractions();
   initEntregaInteractions();
   bindEvents();
   initPwa();
