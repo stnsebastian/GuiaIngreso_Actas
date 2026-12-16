@@ -1357,7 +1357,7 @@
     recibeNombre: document.getElementById('saludRecibeNombre')
   };
 
-  let pendingActaSource = { data: null, skipAutoHistory: false };
+  let pendingActaSource = { data: null, skipAutoHistory: false, recordId: null, entregaEspecies: null };
 
   const saludState = {
     calidad: 'ARRESTADO',
@@ -1371,8 +1371,8 @@
     }
   };
 
-  function openActasMenu(customData = null, { skipAutoHistory = false } = {}) {
-    pendingActaSource = { data: customData, skipAutoHistory };
+  function openActasMenu(customData = null, { skipAutoHistory = false, recordId = null, entregaEspecies = null } = {}) {
+    pendingActaSource = { data: customData, skipAutoHistory, recordId, entregaEspecies };
     closeModal(historyModal);
     openModal(actasMenuModal);
   }
@@ -1528,6 +1528,13 @@
         saludState.checks[q] = saludState.checks[q] === val ? '' : val;
         renderSaludChecks();
       });
+    });
+
+    // Sincronizar SEXO seleccionado en Acta de Salud automáticamente hacia Acta de Entrega
+    saludEl.sexo?.addEventListener('change', () => {
+      if (entregaEl.sexo) {
+        entregaEl.sexo.value = saludEl.sexo.value;
+      }
     });
 
     // Sincronizar edición inline de nombres/apellidos/RUT con la línea YO,...
@@ -2061,8 +2068,79 @@
     leeEscribe: '',       // 'SI' | 'NO' | ''
     photoDataUrl: '',
     photoSourceImg: null,
-    photoCrop: { mode: 'cover', zoom: 1, offsetX: 0, offsetY: 0 }
+    photoCrop: { mode: 'cover', zoom: 1, offsetX: 0, offsetY: 0 },
+    recordId: null,
+    isHistoryPreview: false,
+    draftEspecies: []
   };
+
+  function normalizeEspeciesList(raw) {
+    const out = [];
+    for (let i = 0; i < 8; i++) {
+      const row = Array.isArray(raw) && raw[i] && typeof raw[i] === 'object' ? raw[i] : {};
+      out.push({
+        num: cleanVal(row.num),
+        desc: cleanVal(row.desc)
+      });
+    }
+    return out;
+  }
+
+  function getEntregaEspecies() {
+    const especies = [];
+    for (let i = 1; i <= 8; i++) {
+      especies.push({
+        num: cleanVal(document.getElementById(`entEspNum${i}`)?.textContent),
+        desc: cleanVal(document.getElementById(`entEspDesc${i}`)?.textContent)
+      });
+    }
+    return especies;
+  }
+
+  function applyEntregaEspecies(list, { updateDraft = false } = {}) {
+    const norm = normalizeEspeciesList(list);
+    for (let i = 1; i <= 8; i++) {
+      const numEl = document.getElementById(`entEspNum${i}`);
+      const descEl = document.getElementById(`entEspDesc${i}`);
+      if (numEl) numEl.textContent = norm[i - 1].num;
+      if (descEl) descEl.textContent = norm[i - 1].desc;
+    }
+    if (updateDraft) {
+      entregaState.draftEspecies = norm;
+    }
+  }
+
+  let especiesSaveTimer = null;
+  function persistEntregaEspecies(immediate = false) {
+    const doSave = () => {
+      const especies = getEntregaEspecies();
+      const targetId = entregaState.isHistoryPreview ? entregaState.recordId : activeRecordId;
+
+      if (!entregaState.isHistoryPreview || (targetId && targetId === activeRecordId)) {
+        entregaState.draftEspecies = especies;
+      }
+
+      if (targetId) {
+        const list = getHistory();
+        const idx = list.findIndex((r) => r.id === targetId);
+        if (idx !== -1) {
+          list[idx] = {
+            ...list[idx],
+            entregaEspecies: especies
+          };
+          setHistory(list);
+        }
+      }
+
+      if (!entregaState.isHistoryPreview || (targetId && targetId === activeRecordId)) {
+        saveFormToStorage();
+      }
+    };
+
+    clearTimeout(especiesSaveTimer);
+    if (immediate) doSave();
+    else especiesSaveTimer = setTimeout(doSave, 220);
+  }
 
   function renderEntregaChecks() {
     ['lector', 'toma', 'no_verificada'].forEach((val) => {
@@ -2126,6 +2204,9 @@
       else entregaEl.tipoDoc.value = 'CÉDULA DE IDENTIDAD';
     }
     if (entregaEl.numDoc) entregaEl.numDoc.textContent = ci;
+    if (entregaEl.sexo && saludEl.sexo && saludEl.sexo.value) {
+      entregaEl.sexo.value = saludEl.sexo.value;
+    }
 
     const edadClean = cleanVal(d.edad);
     if (entregaEl.edad) entregaEl.edad.textContent = edadClean ? `${edadClean} AÑOS` : '';
@@ -2163,10 +2244,32 @@
     renderActaSignatures();
   }
 
-  function openActaEntrega(customData = null, { skipAutoHistory = false } = {}) {
+  function openActaEntrega(customData = null, { skipAutoHistory = false, recordId = null, entregaEspecies = null } = {}) {
     const data = customData || getFormData();
-    if (!skipAutoHistory && hasMeaningfulData(data)) {
-      saveCurrentToHistory({ silent: true });
+    if (recordId) {
+      // Abierto directo desde una tarjeta del Historial: cargar las especies propias de esa persona
+      entregaState.isHistoryPreview = true;
+      entregaState.recordId = recordId;
+      const latestItem = getHistory().find((r) => r.id === recordId);
+      const esp = latestItem && Array.isArray(latestItem.entregaEspecies)
+        ? latestItem.entregaEspecies
+        : (entregaEspecies || []);
+      applyEntregaEspecies(esp, { updateDraft: recordId === activeRecordId });
+    } else {
+      // Abierto desde el formulario activo
+      if (!skipAutoHistory && hasMeaningfulData(data)) {
+        saveCurrentToHistory({ silent: true });
+      }
+      const prevWasHistory = entregaState.isHistoryPreview;
+      entregaState.isHistoryPreview = false;
+      entregaState.recordId = activeRecordId;
+      if (prevWasHistory) {
+        const activeItem = activeRecordId ? getHistory().find((r) => r.id === activeRecordId) : null;
+        const esp = activeItem && Array.isArray(activeItem.entregaEspecies)
+          ? activeItem.entregaEspecies
+          : entregaState.draftEspecies;
+        applyEntregaEspecies(esp, { updateDraft: true });
+      }
     }
     populateEntregaFromGuia(data);
 
@@ -2181,6 +2284,13 @@
   }
 
   function closeActaEntrega() {
+    persistEntregaEspecies(true);
+    if (entregaState.isHistoryPreview) {
+      // Restaurar las especies del borrador activo en memoria al salir de vista previa de otra persona
+      entregaState.isHistoryPreview = false;
+      entregaState.recordId = activeRecordId;
+      applyEntregaEspecies(entregaState.draftEspecies, { updateDraft: false });
+    }
     entregaOverlay.classList.add('hidden');
     document.body.style.overflow = '';
   }
@@ -2267,7 +2377,11 @@
 
     btnOpenActaEntrega?.addEventListener('click', () => {
       closeModal(actasMenuModal);
-      openActaEntrega(pendingActaSource.data, { skipAutoHistory: pendingActaSource.skipAutoHistory });
+      openActaEntrega(pendingActaSource.data, {
+        skipAutoHistory: pendingActaSource.skipAutoHistory,
+        recordId: pendingActaSource.recordId,
+        entregaEspecies: pendingActaSource.entregaEspecies
+      });
     });
 
     btnEntregaClose?.addEventListener('click', closeActaEntrega);
@@ -2414,7 +2528,13 @@
         } else {
           el.textContent = cleanVal(el.textContent);
         }
+        if (el.id.startsWith('entEspNum') || el.id.startsWith('entEspDesc')) {
+          persistEntregaEspecies(true);
+        }
       });
+      if (el.id.startsWith('entEspNum') || el.id.startsWith('entEspDesc')) {
+        el.addEventListener('input', () => persistEntregaEspecies(false));
+      }
     });
 
     window.addEventListener('resize', fitEntregaPageToScreen);
@@ -3717,7 +3837,11 @@
   function saveFormToStorage() {
     try {
       const data = getFormData();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ activeRecordId, data }));
+      const entregaEspecies = entregaState.isHistoryPreview
+        ? normalizeEspeciesList(entregaState.draftEspecies)
+        : getEntregaEspecies();
+      entregaState.draftEspecies = entregaEspecies;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ activeRecordId, data, entregaEspecies }));
       publishToActaBridge(data);
       updateSaveStatus('Guardado · MAYÚSCULAS');
     } catch (_) {}
@@ -3731,8 +3855,16 @@
         if (parsed && parsed.data) {
           activeRecordId = parsed.activeRecordId || null;
           applyFormData(parsed.data);
+          let esp = Array.isArray(parsed.entregaEspecies) ? parsed.entregaEspecies : null;
+          if (!esp && activeRecordId) {
+            const rec = getHistory().find((r) => r.id === activeRecordId);
+            if (rec && Array.isArray(rec.entregaEspecies)) esp = rec.entregaEspecies;
+          }
+          entregaState.recordId = activeRecordId;
+          applyEntregaEspecies(esp || [], { updateDraft: true });
         } else if (parsed) {
           applyFormData(parsed);
+          applyEntregaEspecies([], { updateDraft: true });
         }
       }
     } catch (_) {}
@@ -3790,6 +3922,10 @@
     const sig = getSignatureDataUrl();
     const tipo = getTipoIngreso(data);
     const title = buildHistoryTitle(data);
+    const entregaEspecies = entregaState.isHistoryPreview
+      ? normalizeEspeciesList(entregaState.draftEspecies)
+      : getEntregaEspecies();
+    entregaState.draftEspecies = entregaEspecies;
 
     let record = null;
     if (activeRecordId) {
@@ -3801,7 +3937,8 @@
           tipoIngreso: tipo,
           title,
           data,
-          signature: sig
+          signature: sig,
+          entregaEspecies
         };
         list.splice(idx, 1);
         list.unshift(record);
@@ -3816,7 +3953,8 @@
         tipoIngreso: tipo,
         title,
         data,
-        signature: sig
+        signature: sig,
+        entregaEspecies
       };
       activeRecordId = record.id;
       list.unshift(record);
@@ -3910,7 +4048,10 @@
     if (!item) return;
 
     activeRecordId = item.id;
+    entregaState.isHistoryPreview = false;
+    entregaState.recordId = item.id;
     applyFormData(item.data || {});
+    applyEntregaEspecies(item.entregaEspecies || [], { updateDraft: true });
     loadSignatureDataUrl(item.signature || null);
     saveFormToStorage();
     closeModal(historyModal);
@@ -3946,7 +4087,11 @@
   function openHistoryRecordActa(id) {
     const item = getHistory().find((r) => r.id === id);
     if (!item) return;
-    openActasMenu(item.data || {}, { skipAutoHistory: true });
+    openActasMenu(item.data || {}, {
+      skipAutoHistory: true,
+      recordId: item.id,
+      entregaEspecies: item.entregaEspecies || []
+    });
   }
 
   // ==================== EXPORTAR / IMPORTAR JSON (WHATSAPP) ====================
@@ -4061,7 +4206,8 @@
       data: cleanData,
       signature: (isWrapped && typeof raw.signature === 'string' && raw.signature.startsWith('data:image/'))
         ? raw.signature
-        : null
+        : null,
+      entregaEspecies: normalizeEspeciesList(isWrapped ? raw.entregaEspecies : raw.entregaEspecies)
     };
   }
 
@@ -4099,7 +4245,10 @@
         if (imported.length === 1) {
           const rec = imported[0];
           activeRecordId = rec.id;
+          entregaState.isHistoryPreview = false;
+          entregaState.recordId = rec.id;
           applyFormData(rec.data);
+          applyEntregaEspecies(rec.entregaEspecies || [], { updateDraft: true });
           loadSignatureDataUrl(rec.signature || null);
           saveFormToStorage();
           closeModal(historyModal);
@@ -5667,6 +5816,93 @@
     });
   }
 
+  function resetAllActas() {
+    // 1. Limpiar todas las firmas digitales de las 4 actas
+    Object.keys(actaState.signatures).forEach((k) => {
+      actaState.signatures[k] = '';
+    });
+    actaState.activeSigTarget = null;
+    actaState.hasStroke = false;
+    if (actaSigCtx && actaSigCanvas) {
+      actaSigCtx.clearRect(0, 0, actaSigCanvas.width, actaSigCanvas.height);
+    }
+
+    // 2. Acta Virtual de Información de Derechos
+    actaState.consular = '';
+    actaState.calidad = 'DETENIDO';
+    if (actaOverlay) {
+      actaOverlay.querySelectorAll('.acta-editable').forEach((el) => {
+        el.textContent = '';
+      });
+    }
+    if (actaEl.anexo) actaEl.anexo.textContent = '01';
+    renderActaConsular();
+
+    // 3. Acta Estado de Salud
+    saludState.calidad = 'DETENIDO';
+    Object.keys(saludState.checks).forEach((k) => {
+      saludState.checks[k] = '';
+    });
+    if (saludOverlay) {
+      saludOverlay.querySelectorAll('.acta-editable').forEach((el) => {
+        el.textContent = '';
+      });
+    }
+    if (saludEl.anexo) saludEl.anexo.textContent = '02';
+    if (saludEl.comuna) saludEl.comuna.textContent = 'San Javier';
+    if (saludEl.tipoDoc) saludEl.tipoDoc.value = 'CÉDULA DE IDENTIDAD';
+    if (saludEl.sexo) saludEl.sexo.value = '';
+    renderSaludChecks();
+
+    // 4. Acta de Registro de Vestimentas (2 páginas)
+    vestState.calidad = 'DETENIDO';
+    Object.keys(vestState.checks).forEach((k) => {
+      vestState.checks[k] = '';
+    });
+    if (vestimentaOverlay) {
+      vestimentaOverlay.querySelectorAll('.acta-editable').forEach((el) => {
+        el.textContent = '';
+      });
+    }
+    if (vestEl.anexoNum) vestEl.anexoNum.textContent = '03';
+    if (vestEl.unidadHeader) vestEl.unidadHeader.textContent = 'Brigada de Investigación Criminal San Javier';
+    if (vestEl.b1Ciudad) vestEl.b1Ciudad.textContent = 'SAN JAVIER';
+    if (vestEl.b1Dependencias) vestEl.b1Dependencias.textContent = 'BICRIM SAN JAVIER';
+    if (vestEl.b2CiudadLugar) vestEl.b2CiudadLugar.textContent = 'SAN JAVIER, BICRIM SAN JAVIER';
+    renderVestDynamicWords();
+    renderVestChecks();
+
+    // 5. Acta Virtual de Entrega (campos, tabla de especies, casillas y foto carnet)
+    entregaState.calidad = 'DETENIDO';
+    entregaState.verificacion = 'toma';
+    entregaState.leeEscribe = '';
+    entregaState.photoDataUrl = '';
+    entregaState.photoSourceImg = null;
+    entregaState.photoCrop = { mode: 'cover', zoom: 1, offsetX: 0, offsetY: 0 };
+    entregaState.recordId = null;
+    entregaState.isHistoryPreview = false;
+    entregaState.draftEspecies = normalizeEspeciesList([]);
+    if (entregaPhotoInput) entregaPhotoInput.value = '';
+    if (entregaOverlay) {
+      entregaOverlay.querySelectorAll('.acta-editable').forEach((el) => {
+        el.textContent = '';
+      });
+    }
+    if (entregaEl.unidad) entregaEl.unidad.textContent = 'BICRIM SAN JAVIER';
+    if (entregaEl.tipoDoc) entregaEl.tipoDoc.value = 'CÉDULA DE IDENTIDAD';
+    if (entregaEl.sexo) entregaEl.sexo.value = '';
+    renderEntregaChecks();
+    renderEntregaPhoto();
+
+    // Refrescar todas las vistas de firmas
+    renderActaSignatures();
+
+    // Limpiar puente temporal de actas
+    try {
+      localStorage.removeItem(ACTA_BRIDGE_STORAGE_KEY);
+    } catch (_) {}
+  }
+
   // ==================== EVENTOS PRINCIPALES ====================
   function bindEvents() {
     btnNow.addEventListener('click', () => {
@@ -5716,13 +5952,11 @@
     });
 
     btnClear.addEventListener('click', () => {
-      const ok = window.confirm('¿Deseas limpiar todos los campos y la firma para iniciar una nueva guía?');
+      const ok = window.confirm('¿Deseas limpiar todos los campos y firmas de la guía y de todas las actas para iniciar una nueva guía?');
       if (!ok) return;
       activeRecordId = null;
       form.reset();
       tipoIngresoEl.value = 'DETENIDO';
-      const sxEl = document.getElementById('sexoInforme');
-      if (sxEl) sxEl.value = 'HOMBRE';
       const destEl = document.getElementById('destinoTraslado');
       if (destEl) destEl.value = '';
       const destOtroEl = document.getElementById('destinoTrasladoOtro');
@@ -5734,11 +5968,12 @@
       syncAsetecUI(false);
       syncAllSelectOtroUI();
       clearSignature();
+      resetAllActas();
       try {
         localStorage.removeItem(STORAGE_KEY);
       } catch (_) {}
       setCurrentDateTime(true);
-      showToast('Nueva guía lista');
+      showToast('Nueva guía y actas limpias');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
