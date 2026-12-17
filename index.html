@@ -385,7 +385,7 @@
             </div>
             <div class="field">
               <label for="fechaOrden">Fecha orden</label>
-              <input type="text" id="fechaOrden" name="fechaOrden" placeholder="DD-MM-AAAA" autocapitalize="characters" />
+              <input type="text" id="fechaOrden" name="fechaOrden" placeholder="EJ: 12.DIC.2026" autocapitalize="characters" />
             </div>
           </div>
 
@@ -514,6 +514,14 @@
       <p class="modal-subtitle">Todos los campos llenados se exportan automáticamente en <strong>MAYÚSCULAS</strong> y se guardan en el historial.</p>
 
       <div class="share-options">
+        <button type="button" id="btnSendWaReporteDetenidoModal" class="share-option wa-primary">
+          <div class="opt-icon">📲</div>
+          <div class="opt-info">
+            <strong>REPORTE DE DETENIDO</strong>
+            <span>Envía por WhatsApp el reporte oficial de detenido extraído de esta guía</span>
+          </div>
+        </button>
+
         <button type="button" id="btnSendWaInformeModal" class="share-option wa-primary hidden">
           <div class="opt-icon">📲</div>
           <div class="opt-info">
@@ -522,7 +530,7 @@
           </div>
         </button>
 
-        <button type="button" id="btnSendWaText" class="share-option wa-primary">
+        <button type="button" id="btnSendWaText" class="share-option">
           <div class="opt-icon">💬</div>
           <div class="opt-info">
             <strong>Enviar por WhatsApp (Texto completo)</strong>
@@ -618,6 +626,85 @@
     </div>
   </div>
 
+  <!-- ======================== MODAL REPORTE DE DETENIDO (WHATSAPP) ======================== -->
+  <div id="reporteDetenidoModal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="reporteDetenidoTitle">
+    <div class="modal-backdrop" data-close-modal="reporteDetenidoModal"></div>
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <h3 id="reporteDetenidoTitle">REPORTE DE DETENIDO</h3>
+        <button type="button" class="close-btn" data-close-modal="reporteDetenidoModal" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div class="rep-det-body">
+        <div class="rep-det-toggles">
+          <div class="rep-det-cond">
+            <div class="rep-det-cond-row">
+              <span class="rep-det-cond-lbl">MODUS OPERANDI</span>
+              <div class="rep-det-toggle" data-rep-field="modusOperandi">
+                <button type="button" data-val="NO" class="active-no">NO</button>
+                <button type="button" data-val="SI">SÍ</button>
+              </div>
+            </div>
+            <div class="rep-det-input hidden" id="wrapRepModusOperandi">
+              <textarea id="txtRepModusOperandi" rows="2" placeholder="DESCRIBA EL MODUS OPERANDI..." autocapitalize="characters"></textarea>
+            </div>
+          </div>
+
+          <div class="rep-det-cond">
+            <div class="rep-det-cond-row">
+              <span class="rep-det-cond-lbl">VÍCTIMAS</span>
+              <div class="rep-det-toggle" data-rep-field="victimas">
+                <button type="button" data-val="NO" class="active-no">NO</button>
+                <button type="button" data-val="SI">SÍ</button>
+              </div>
+            </div>
+            <div class="rep-det-input hidden" id="wrapRepVictimas">
+              <textarea id="txtRepVictimas" rows="2" placeholder="INGRESE DATOS DE LA(S) VÍCTIMA(S)..." autocapitalize="characters"></textarea>
+            </div>
+          </div>
+
+          <div class="rep-det-cond">
+            <div class="rep-det-cond-row">
+              <span class="rep-det-cond-lbl">ESPECIES y/o DROGA INCAUTADAS</span>
+              <div class="rep-det-toggle" data-rep-field="especiesDroga">
+                <button type="button" data-val="NO" class="active-no">NO</button>
+                <button type="button" data-val="SI">SÍ</button>
+              </div>
+            </div>
+            <div class="rep-det-input hidden" id="wrapRepEspeciesDroga">
+              <textarea id="txtRepEspeciesDroga" rows="2" placeholder="DETALLE ESPECIES Y/O DROGA INCAUTADA..." autocapitalize="characters"></textarea>
+            </div>
+          </div>
+
+          <div class="rep-det-cond">
+            <div class="rep-det-cond-row">
+              <span class="rep-det-cond-lbl">ESTRUCTURA CRIMINAL</span>
+              <div class="rep-det-toggle" data-rep-field="estructuraCriminal">
+                <button type="button" data-val="NO" class="active-no">NO</button>
+                <button type="button" data-val="SI">SÍ</button>
+              </div>
+            </div>
+            <div class="rep-det-input hidden" id="wrapRepEstructuraCriminal">
+              <textarea id="txtRepEstructuraCriminal" rows="2" placeholder="DETALLE INFORMACIÓN SOBRE LA ESTRUCTURA CRIMINAL..." autocapitalize="characters"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <textarea id="waReporteDetenidoPreview" class="wa-informe-preview wa-reporte-detenido-box" rows="15" spellcheck="false" aria-label="Reporte de Detenido para WhatsApp"></textarea>
+      </div>
+
+      <div class="wa-reporte-acciones">
+        <button type="button" id="btnEnviarWhatsAppDetenido" class="btn-wa-primary" onclick="enviarReporteDetenidoWhatsApp()">
+          📲 Enviar Reporte WhatsApp
+        </button>
+        <button type="button" id="btnCopiarWhatsAppDetenido" class="btn-wa-secondary" onclick="copiarReporteDetenidoWhatsApp()">
+          📋 Copiar Texto
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================== MODAL HISTORIAL DE GUÍAS ======================== -->
   <div id="historyModal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
     <div class="modal-backdrop" data-close-modal="historyModal"></div>
@@ -692,7 +779,7 @@
                 <div class="acta-doc-unit">Brigada de Investigación Criminal San Javier</div>
               </div>
               <div class="acta-doc-header-right">
-                Anexo Nº<span class="acta-anexo-line acta-editable" id="actaAnexo" contenteditable="true" role="textbox" spellcheck="false" title="Toque para escribir el Anexo">01</span>/
+                Anexo Nº<span class="acta-anexo-line acta-editable" id="actaAnexo" contenteditable="true" role="textbox" spellcheck="false" title="Toque para escribir el Anexo"></span>/
               </div>
             </div>
 
@@ -850,6 +937,14 @@
       <p class="modal-subtitle">Se llenará automáticamente con los antecedentes ingresados en la Guía.</p>
 
       <div class="share-options">
+        <button type="button" id="btnOpenActaIntimacion" class="share-option acta-choice-btn">
+          <div class="opt-icon">📜</div>
+          <div class="opt-info">
+            <strong>Acta Virtual Intimación de la Detención</strong>
+            <span>Intimación de orden de detención, antecedentes de la orden, observaciones y 3 firmas en PDF Oficio</span>
+          </div>
+        </button>
+
         <button type="button" id="btnOpenActaDerechos" class="share-option acta-choice-btn">
           <div class="opt-icon">⚖️</div>
           <div class="opt-info">
@@ -885,6 +980,198 @@
     </div>
   </div>
 
+  <!-- ======================== ACTA VIRTUAL INTIMACIÓN DE LA DETENCIÓN (SOLO HOJA OFICIAL) ======================== -->
+  <div id="intimacionOverlay" class="acta-overlay hidden" role="dialog" aria-modal="true" aria-label="Acta Virtual Intimación de la Detención">
+    <header class="acta-topbar no-print">
+      <button type="button" id="btnIntimClose" class="acta-top-btn acta-back-btn">← Volver</button>
+      <div class="acta-top-actions">
+        <button type="button" id="btnIntimSendPdf" class="acta-top-btn acta-wa-btn">Enviar PDF</button>
+        <button type="button" id="btnIntimDownloadPdf" class="acta-top-btn">Descargar PDF</button>
+        <button type="button" id="btnIntimPrint" class="acta-top-btn">Imprimir</button>
+      </div>
+    </header>
+
+    <div class="acta-scroll-area">
+      <div class="acta-page-scaler" id="intimPageScaler">
+        <article class="acta-word-page intim-word-page" id="intimWordPage">
+          <div class="acta-doc-content intim-doc-content">
+            <!-- Encabezado Institucional + Anexo -->
+            <div class="intim-header">
+              <div class="intim-header-unit">
+                <div class="intim-inst">POLICÍA DE INVESTIGACIONES DE CHILE</div>
+                <div class="intim-unit acta-editable" id="intimUnidadHeader" contenteditable="true" spellcheck="false">Brigada Investigación Criminal San Javier</div>
+              </div>
+              <div class="intim-header-anexo">
+                <span>ANEXO Nº </span><span class="intim-inline intim-w-anexo acta-editable" id="intimAnexo" contenteditable="true" spellcheck="false" title="Toque para escribir el Anexo"></span><span>/</span>
+              </div>
+            </div>
+
+            <!-- Título -->
+            <h2 class="intim-title">ACTA DE INTIMACIÓN DE LA ORDEN DE DETENCIÓN</h2>
+
+            <!-- Párrafo principal justificado -->
+            <p class="intim-paragraph">
+              En <span class="intim-inline intim-w-ciudad acta-editable" id="intimCiudad" contenteditable="true" spellcheck="false">San Javier</span>,
+              a <span class="intim-inline intim-w-dia acta-editable" id="intimDia" contenteditable="true" inputmode="numeric" spellcheck="false"></span>
+              días del mes de <span class="intim-inline intim-w-mes acta-editable" id="intimMes" contenteditable="true" spellcheck="false"></span>
+              del año <span class="intim-inline intim-w-anio acta-editable" id="intimAnio" contenteditable="true" inputmode="numeric" spellcheck="false"></span>,
+              siendo las <span class="intim-nowrap-time"><span class="intim-inline intim-w-hora acta-editable" id="intimHora" contenteditable="true" inputmode="numeric" spellcheck="false"></span>:<span class="intim-inline intim-w-min acta-editable" id="intimMin" contenteditable="true" inputmode="numeric" spellcheck="false"></span> horas,</span>
+              en dependencias de
+              <span class="intim-dep-wrap">
+                <select id="intimDepSelect" class="intim-inline-select intim-select-dep no-print" aria-label="Lugar de detención / Dependencias">
+                  <option value="">Seleccionar...</option>
+                  <option value="DOMICILIO PARTICULAR">DOMICILIO PARTICULAR</option>
+                  <option value="UNIDAD POLICIAL">UNIDAD POLICIAL</option>
+                  <option value="__OTRO__">OTRO (ESCRIBIR)...</option>
+                </select>
+                <span id="intimDepCustom" class="intim-inline intim-w-dep intim-print-mirror acta-editable hidden" contenteditable="true" spellcheck="false"></span>
+                <button type="button" id="btnIntimDepBack" class="intim-back-btn no-print hidden" title="Volver a lista desplegable" aria-label="Volver a lista">▾</button>
+              </span>
+              el detenido<br />
+              don(a) <span class="intim-inline intim-w-nombre acta-editable" id="intimNombre" contenteditable="true" spellcheck="false"></span>,
+              C.I/Pasaporte Nº <span class="intim-inline intim-w-run acta-editable" id="intimRun" contenteditable="true" spellcheck="false"></span>,
+              expone que el funcionario policial que efectuó su detención
+              le intimó la Orden de Detención en su contra de forma
+              <span class="intim-forma-wrap">
+                <select id="intimFormaSelect" class="intim-inline-select no-print" aria-label="Forma de intimación">
+                  <option value="">Seleccionar...</option>
+                  <option value="VERBAL">VERBAL</option>
+                  <option value="ESCRITA">ESCRITA</option>
+                  <option value="__OTRO__">OTRO (ESCRIBIR)...</option>
+                </select>
+                <span id="intimFormaCustom" class="intim-inline intim-w-forma intim-print-mirror acta-editable hidden" contenteditable="true" spellcheck="false"></span>
+                <button type="button" id="btnIntimFormaBack" class="intim-back-btn no-print hidden" title="Volver a lista desplegable" aria-label="Volver a lista">▾</button>
+              </span>
+              (verbal/escrita),
+              conforme al siguiente detalle:
+            </p>
+
+            <!-- Antecedentes de la Orden de Detención -->
+            <section class="intim-ant-sec" aria-label="Antecedentes de la Orden de Detención">
+              <div class="intim-sec-head">ANTECEDENTES DE LA ORDEN DE DETENCIÓN:</div>
+              <div class="intim-ant-list">
+                <div class="intim-ant-row">
+                  <span class="intim-ant-lbl">Tribunal</span>
+                  <span class="intim-ant-colon">:</span>
+                  <span class="intim-ant-val intim-ant-long acta-editable" id="intimTribunal" contenteditable="true" spellcheck="false"></span>
+                </div>
+                <div class="intim-ant-row">
+                  <span class="intim-ant-lbl">Juez</span>
+                  <span class="intim-ant-colon">:</span>
+                  <span class="intim-ant-val intim-ant-long acta-editable" id="intimJuez" contenteditable="true" spellcheck="false"></span>
+                </div>
+                <div class="intim-ant-row">
+                  <span class="intim-ant-lbl">Fecha</span>
+                  <span class="intim-ant-colon">:</span>
+                  <span class="intim-ant-val intim-ant-med acta-editable" id="intimFechaOrden" contenteditable="true" spellcheck="false"></span>
+                </div>
+                <div class="intim-ant-row">
+                  <span class="intim-ant-lbl">R.U.C.</span>
+                  <span class="intim-ant-colon">:</span>
+                  <span class="intim-ant-val intim-ant-med acta-editable" id="intimRuc" contenteditable="true" spellcheck="false"></span>
+                </div>
+                <div class="intim-ant-row">
+                  <span class="intim-ant-lbl">Delito</span>
+                  <span class="intim-ant-colon">:</span>
+                  <span class="intim-ant-val intim-ant-long acta-editable" id="intimDelito" contenteditable="true" spellcheck="false"></span>
+                </div>
+                <div class="intim-ant-row">
+                  <span class="intim-ant-lbl">Calidad</span>
+                  <span class="intim-ant-colon">:</span>
+                  <span class="intim-ant-val intim-ant-med acta-editable" id="intimCalidadOrden" contenteditable="true" spellcheck="false"></span>
+                </div>
+                <div class="intim-ant-row">
+                  <span class="intim-ant-lbl">Rebeldía</span>
+                  <span class="intim-ant-colon">:</span>
+                  <span class="intim-ant-val intim-ant-med acta-editable" id="intimRebeldia" contenteditable="true" spellcheck="false"></span>
+                </div>
+                <div class="intim-ant-row">
+                  <span class="intim-ant-lbl">A efecto de</span>
+                  <span class="intim-ant-colon">:</span>
+                  <span class="intim-ant-val intim-ant-long acta-editable" id="intimAEfectoDe" contenteditable="true" spellcheck="false"></span>
+                </div>
+                <div class="intim-ant-row">
+                  <span class="intim-ant-lbl">Conducirse a</span>
+                  <span class="intim-ant-colon">:</span>
+                  <span class="intim-ant-val intim-ant-long acta-editable" id="intimConducirseA" contenteditable="true" spellcheck="false"></span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Firma del Detenido -->
+            <div class="intim-det-sig-sec">
+              <div class="intim-det-sig-box">
+                <div class="vest-sig-box intim-sig-det" data-acta-sign="intim_detenido" role="button" tabindex="0" title="Toque para firmar">
+                  <span class="acta-sig-hint no-print">Toque para firmar</span>
+                  <img id="intimSigDetenido" class="vest-sig-img" alt="" hidden />
+                </div>
+                <div class="intim-sig-caption">Nombre, C.I y Firma del Detenido</div>
+                <div class="intim-sig-subinfo acta-editable" id="intimDetenidoFirmaDatos" contenteditable="true" spellcheck="false"></div>
+              </div>
+            </div>
+
+            <!-- Observaciones (3 líneas continuas) -->
+            <div class="intim-obs-sec">
+              <div class="intim-obs-container">
+                <span class="intim-obs-prefix">OBSERVACIONES:</span>
+                <div class="intim-obs-rules" aria-hidden="true">
+                  <div class="intim-obs-rule intim-obs-rule-first"></div>
+                  <div class="intim-obs-rule"></div>
+                  <div class="intim-obs-rule"></div>
+                </div>
+                <div class="intim-obs-editable acta-editable" id="intimObservaciones" contenteditable="true" spellcheck="false"></div>
+              </div>
+            </div>
+
+            <!-- Oficial Policial a Cargo de la Intimación -->
+            <div class="intim-officers-sec">
+              <div class="intim-sec-head">OFICIAL POLICIAL A CARGO DE LA INTIMACIÓN:</div>
+              <div class="vest-sign-grid">
+                <div class="vest-sign-col">
+                  <div class="vest-sign-text-wrap"><span class="vest-line vest-center acta-editable" id="intimOficialGrado" contenteditable="true" spellcheck="false"></span></div>
+                  <div class="vest-sign-lbl">Grado</div>
+                </div>
+                <div class="vest-sign-col">
+                  <div class="vest-sign-text-wrap"><span class="vest-line vest-center acta-editable" id="intimOficialNombre" contenteditable="true" spellcheck="false"></span></div>
+                  <div class="vest-sign-lbl">Nombre</div>
+                </div>
+                <div class="vest-sign-col">
+                  <div class="vest-sig-box" data-acta-sign="intim_oficial" role="button" tabindex="0" title="Toque para firmar">
+                    <span class="acta-sig-hint no-print">Toque para firmar</span>
+                    <img id="intimSigOficial" class="vest-sig-img" alt="" hidden />
+                  </div>
+                  <div class="vest-sign-lbl">Firma</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Funcionarios que Participan en la Diligencia -->
+            <div class="intim-officers-sec" style="margin-bottom:0;">
+              <div class="intim-sec-head">FUNCIONARIOS QUE PARTICIPAN EN LA DILIGENCIA:</div>
+              <div class="vest-sign-grid">
+                <div class="vest-sign-col">
+                  <div class="vest-sign-text-wrap"><span class="vest-line vest-center acta-editable" id="intimFunc1Grado" contenteditable="true" spellcheck="false"></span></div>
+                  <div class="vest-sign-lbl">Grado</div>
+                </div>
+                <div class="vest-sign-col">
+                  <div class="vest-sign-text-wrap"><span class="vest-line vest-center acta-editable" id="intimFunc1Nombre" contenteditable="true" spellcheck="false"></span></div>
+                  <div class="vest-sign-lbl">Nombre</div>
+                </div>
+                <div class="vest-sign-col">
+                  <div class="vest-sig-box" data-acta-sign="intim_func1" role="button" tabindex="0" title="Toque para firmar">
+                    <span class="acta-sig-hint no-print">Toque para firmar</span>
+                    <img id="intimSigFunc1" class="vest-sig-img" alt="" hidden />
+                  </div>
+                  <div class="vest-sign-lbl">Firma</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================== ACTA VIRTUAL ESTADO DE SALUD (SOLO HOJA OFICIAL) ======================== -->
   <div id="saludOverlay" class="acta-overlay hidden" role="dialog" aria-modal="true" aria-label="Acta de Estado de Salud">
     <header class="acta-topbar no-print">
@@ -907,7 +1194,7 @@
                 <div class="acta-doc-unit">Brigada Investigación Criminal San Javier</div>
               </div>
               <div class="acta-doc-header-right">
-                <strong>ANEXO Nº</strong><span class="acta-anexo-line acta-editable" id="saludAnexo" contenteditable="true" role="textbox" spellcheck="false" title="Toque para escribir el Anexo">02</span>/
+                <strong>ANEXO Nº</strong><span class="acta-anexo-line acta-editable" id="saludAnexo" contenteditable="true" role="textbox" spellcheck="false" title="Toque para escribir el Anexo"></span>/
               </div>
             </div>
 
@@ -1082,8 +1369,10 @@
               </div>
             </div>
 
-            <!-- Separador horizontal + Comuna y Fecha -->
-            <hr class="salud-divider" />
+            <!-- Línea inferior de h) (editable al marcar SI en lesiones corporales) -->
+            <div class="salud-lesiones-divider">
+              <div class="salud-lesiones-line acta-editable hidden" id="saludCualLesion" contenteditable="true" role="textbox" spellcheck="false" data-placeholder="Toque para indicar lesión corporal..."></div>
+            </div>
 
             <div class="salud-comuna-fecha">
               <div class="salud-cf-group">
@@ -1167,7 +1456,7 @@
                 </div>
                 <div class="vest-header-right">
                   <span>ANEXO N°</span>
-                  <span class="vest-line vest-fixed vest-center acta-editable" style="width:22mm;" id="vestAnexoNum" contenteditable="true" spellcheck="false">03</span>
+                  <span class="vest-line vest-fixed vest-center acta-editable" style="width:22mm;" id="vestAnexoNum" contenteditable="true" spellcheck="false"></span>
                   <span>/</span>
                   <span class="vest-line vest-fixed vest-center acta-editable" style="width:12mm;border-bottom-color:transparent;" id="vestAnexoAnio" contenteditable="true" spellcheck="false"></span>
                 </div>
