@@ -4,6 +4,31 @@
   const STORAGE_KEY = 'bicrim_san_javier_guia_detenido_v2';
   const SIG_STORAGE_KEY = 'bicrim_san_javier_guia_firma_v2';
   const HISTORY_STORAGE_KEY = 'bicrim_san_javier_guia_historial_v1';
+  const UNIT_TITLE_STORAGE_KEY = 'bicrim_san_javier_unidad_titulo_v1';
+  const OFICIALES_GUARDIA_LIST_KEY = 'bicrim_san_javier_oficiales_guardia_v2';
+  const DEFAULT_UNIT_TITLE = 'Brigada de Investigación Criminal San Javier';
+
+  const DEFAULT_OFICIALES_GUARDIA = [
+    { grado: 'Subprefecto', nombre: 'Rodrigo ACUÑA VALERIA' },
+    { grado: 'Subprefecto', nombre: 'Daniel DURAN ALAMOS' },
+    { grado: 'Comisario', nombre: 'JORGE PRIETO CANCINO' },
+    { grado: 'Comisaria', nombre: 'MARIBEL VERGARA ARAVENA' },
+    { grado: 'Comisario', nombre: 'CARLOS TORRES VERGARA' },
+    { grado: 'Comisaria', nombre: 'CAROLINA CIFUENTES CIFUENTES' },
+    { grado: 'Subcomisaria', nombre: 'ROCIO SOTO CIFUENTES' },
+    { grado: 'Subcomisario', nombre: 'MATIAS NOVOA SOTO' },
+    { grado: 'Subcomisario', nombre: 'MARCELO PÉREZ ALARCON' },
+    { grado: 'Subcomisario', nombre: 'ALVARO DÍAZ POBLETE' },
+    { grado: 'Subcomisario', nombre: 'ALDO MORALES PEÑALOZA' },
+    { grado: 'Subcomisario', nombre: 'CAMILO SANCHEZ OÑAT' },
+    { grado: 'Subcomisario', nombre: 'ARTURO ACUÑA ABARZÚA' },
+    { grado: 'Inspector', nombre: 'JUAN ROJAS GONZÁLEZ' },
+    { grado: 'Inspector', nombre: 'JOSE CASTRO OPAZO' },
+    { grado: 'Inspectora', nombre: 'CAMILA TAPIA ARAYA' },
+    { grado: 'Agente Policial', nombre: 'Jorge PINO ÁVILA' },
+    { grado: 'Agente Policial', nombre: 'BRIAN SANCHEZ VALDERRAMA' }
+  ];
+  const DEFAULT_OFICIAL_GUARDIA_INDEX = 16; // Agente Policial Jorge PINO ÁVILA (por defecto / suscrito)
   const ACTA_BRIDGE_STORAGE_KEY = 'guia_ingreso_detenido_actual';
   const ACTA_BRIDGE_HISTORY_KEY = 'ingresos_detenidos';
   const ACTA_BRIDGE_CHANNEL = 'pdi_ingreso_detenido';
@@ -31,12 +56,21 @@
     'detenidoPor', 'ruc', 'rit', 'rol', 'fechaOrden',
     'tribunal', 'tribunalOtro', 'deudaAlimentos', 'lugarDetencion',
     'oficialAprehensor', 'asetecTipo', 'asetec', 'avisaA',
-    'destinoTraslado', 'destinoTrasladoOtro', 'antecedentesInforme'
+    'destinoTraslado', 'destinoTrasladoOtro', 'antecedentesInforme',
+    'oficialGuardia'
   ];
 
   // DOM References
   const form = document.getElementById('guiaForm');
   const tipoIngresoEl = document.getElementById('tipoIngreso');
+  const oficialGuardiaEl = document.getElementById('oficialGuardia');
+  const btnManageOficialesGuardia = document.getElementById('btnManageOficialesGuardia');
+  const oficialesGuardiaModal = document.getElementById('oficialesGuardiaModal');
+  const newOficialGuardiaGrado = document.getElementById('newOficialGuardiaGrado');
+  const newOficialGuardiaNombre = document.getElementById('newOficialGuardiaNombre');
+  const btnAddOficialGuardia = document.getElementById('btnAddOficialGuardia');
+  const btnResetOficialesGuardia = document.getElementById('btnResetOficialesGuardia');
+  const oficialesGuardiaList = document.getElementById('oficialesGuardiaList');
   const sec2TitleEl = document.getElementById('sec2Title');
   const fieldDeudaAlimentos = document.getElementById('fieldDeudaAlimentos');
   const informeArrestadoModal = document.getElementById('informeArrestadoModal');
@@ -125,6 +159,362 @@
     toastTimer = setTimeout(() => {
       toastEl.classList.add('hidden');
     }, duration);
+  }
+
+  function getUnitTitle() {
+    try {
+      const saved = (localStorage.getItem(UNIT_TITLE_STORAGE_KEY) || '').trim();
+      return saved || DEFAULT_UNIT_TITLE;
+    } catch (_) {
+      return DEFAULT_UNIT_TITLE;
+    }
+  }
+
+  function applyUnitTitleEverywhere(titleRaw) {
+    const title = (titleRaw || '').trim() || DEFAULT_UNIT_TITLE;
+    const brandTitleEl = document.getElementById('brandUnitTitle');
+    if (brandTitleEl) brandTitleEl.textContent = title;
+
+    ['actaUnitHeader', 'saludUnitHeader', 'entregaUnitHeader', 'intimUnidadHeader', 'vestUnidadHeader'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = title;
+    });
+
+    document.title = `Guía de Ingreso de Detenido / Arrestado | ${title}`;
+  }
+
+  function initBrandUnitEditor() {
+    const viewRow = document.getElementById('brandUnitView');
+    const editRow = document.getElementById('brandUnitEdit');
+    const titleEl = document.getElementById('brandUnitTitle');
+    const inputEl = document.getElementById('brandUnitInput');
+    const btnEdit = document.getElementById('btnEditBrandUnit');
+    const btnSave = document.getElementById('btnSaveBrandUnit');
+    const btnCancel = document.getElementById('btnCancelBrandUnit');
+
+    applyUnitTitleEverywhere(getUnitTitle());
+    if (!viewRow || !editRow || !titleEl || !inputEl || !btnEdit) return;
+
+    function openEdit() {
+      inputEl.value = getUnitTitle();
+      viewRow.classList.add('hidden');
+      editRow.classList.remove('hidden');
+      inputEl.focus();
+      inputEl.select();
+    }
+
+    function closeEdit() {
+      editRow.classList.add('hidden');
+      viewRow.classList.remove('hidden');
+    }
+
+    function commitEdit() {
+      const next = (inputEl.value || '').trim();
+      const finalTitle = next || DEFAULT_UNIT_TITLE;
+      try {
+        if (finalTitle === DEFAULT_UNIT_TITLE) {
+          localStorage.removeItem(UNIT_TITLE_STORAGE_KEY);
+        } else {
+          localStorage.setItem(UNIT_TITLE_STORAGE_KEY, finalTitle);
+        }
+      } catch (_) {}
+      applyUnitTitleEverywhere(finalTitle);
+      closeEdit();
+      showToast(next ? 'Título de unidad actualizado y fijado' : 'Título restaurado por defecto');
+    }
+
+    btnEdit.addEventListener('click', openEdit);
+    btnSave?.addEventListener('click', commitEdit);
+    btnCancel?.addEventListener('click', closeEdit);
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitEdit();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeEdit();
+      }
+    });
+  }
+
+  // ==================== OFICIAL DE GUARDIA (SOLO REGISTRO INTERNO) ====================
+  function formatOficialGuardiaLabel(item) {
+    if (!item) return '';
+    if (typeof item === 'string') return item.trim();
+    const g = (item.grado || '').trim();
+    const n = (item.nombre || '').trim();
+    return [g, n].filter(Boolean).join(' ');
+  }
+
+  function getDefaultOficialGuardiaLabel() {
+    const def = DEFAULT_OFICIALES_GUARDIA[DEFAULT_OFICIAL_GUARDIA_INDEX];
+    return formatOficialGuardiaLabel(def);
+  }
+
+  function normalizeOficialEntry(raw) {
+    if (!raw) return null;
+    if (typeof raw === 'string') {
+      const txt = raw.trim();
+      return txt ? { grado: '', nombre: txt } : null;
+    }
+    if (typeof raw === 'object') {
+      const grado = String(raw.grado || '').trim();
+      const nombre = String(raw.nombre || '').trim();
+      if (!grado && !nombre) return null;
+      return { grado, nombre };
+    }
+    return null;
+  }
+
+  function getOficialesGuardiaList() {
+    try {
+      const raw = localStorage.getItem(OFICIALES_GUARDIA_LIST_KEY);
+      if (!raw) {
+        return DEFAULT_OFICIALES_GUARDIA.map((o) => ({ ...o }));
+      }
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        return DEFAULT_OFICIALES_GUARDIA.map((o) => ({ ...o }));
+      }
+      return parsed.map(normalizeOficialEntry).filter(Boolean);
+    } catch (_) {
+      return DEFAULT_OFICIALES_GUARDIA.map((o) => ({ ...o }));
+    }
+  }
+
+  function setOficialesGuardiaList(list) {
+    try {
+      localStorage.setItem(OFICIALES_GUARDIA_LIST_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  let editingOficialGuardiaIdx = -1;
+
+  function renderOficialGuardiaSelect(preferredVal = undefined) {
+    if (!oficialGuardiaEl) return;
+    const rawCurrent = preferredVal !== undefined
+      ? String(preferredVal || '').trim()
+      : String(oficialGuardiaEl.value || '').trim();
+    const list = getOficialesGuardiaList();
+    const labels = list.map(formatOficialGuardiaLabel).filter(Boolean);
+
+    // Coincidencia insensible a mayúsculas con el listado guardado
+    let matchedValue = '';
+    if (rawCurrent) {
+      const targetUpper = cleanVal(rawCurrent);
+      const found = labels.find((lbl) => cleanVal(lbl) === targetUpper);
+      matchedValue = found || rawCurrent;
+    }
+
+    const options = [...labels];
+    if (matchedValue && !options.includes(matchedValue)) {
+      options.unshift(matchedValue);
+    }
+
+    oficialGuardiaEl.innerHTML = '';
+    const emptyOpt = document.createElement('option');
+    emptyOpt.value = '';
+    emptyOpt.textContent = 'SELECCIONAR FUNCIONARIO';
+    oficialGuardiaEl.appendChild(emptyOpt);
+
+    options.forEach((label) => {
+      const opt = document.createElement('option');
+      opt.value = label;
+      opt.textContent = label;
+      oficialGuardiaEl.appendChild(opt);
+    });
+
+    oficialGuardiaEl.value = matchedValue || '';
+  }
+
+  function renderOficialesGuardiaModalList() {
+    if (!oficialesGuardiaList) return;
+    const list = getOficialesGuardiaList();
+    const currentUpper = cleanVal(oficialGuardiaEl?.value);
+
+    if (!list.length) {
+      oficialesGuardiaList.innerHTML = '<div class="guardia-empty">No hay funcionarios en la lista.<br/>Agrega uno arriba o presiona <strong>Restaurar listado oficial (18)</strong>.</div>';
+      return;
+    }
+
+    oficialesGuardiaList.innerHTML = list.map((item, idx) => {
+      const fullLabel = formatOficialGuardiaLabel(item);
+      const isSelected = currentUpper && cleanVal(fullLabel) === currentUpper;
+
+      if (editingOficialGuardiaIdx === idx) {
+        return `
+          <div class="guardia-item is-editing" data-guardia-row="${idx}">
+            <div class="guardia-edit-fields">
+              <input type="text" class="g-ed-grado" id="editGuardiaGrado_${idx}" value="${escapeHtml(item.grado)}" placeholder="Grado" />
+              <input type="text" class="g-ed-nombre" id="editGuardiaNombre_${idx}" value="${escapeHtml(item.nombre)}" placeholder="Nombre y Apellidos" />
+            </div>
+            <div class="guardia-item-actions">
+              <button type="button" class="guardia-item-save" data-guardia-save="${idx}" title="Guardar cambios" aria-label="Guardar">✓</button>
+              <button type="button" class="guardia-item-cancel" data-guardia-cancel="${idx}" title="Cancelar" aria-label="Cancelar">✕</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="guardia-item ${isSelected ? 'is-selected' : ''}" data-guardia-row="${idx}">
+          <div class="guardia-item-main" data-guardia-pick="${idx}" title="Tocar para seleccionar como Oficial de Guardia">
+            <span class="guardia-item-num">${idx + 1}.</span>
+            ${item.grado ? `<span class="guardia-item-grado">${escapeHtml(item.grado)}</span>` : ''}
+            <span class="guardia-item-name">${escapeHtml(item.nombre)}</span>
+          </div>
+          <div class="guardia-item-actions">
+            <button type="button" class="guardia-item-edit" data-guardia-edit="${idx}" title="Editar grado y nombre" aria-label="Editar">✎</button>
+            <button type="button" class="guardia-item-del" data-guardia-del="${idx}" title="Quitar de la lista" aria-label="Quitar">✕</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function initOficialesGuardiaManager() {
+    renderOficialGuardiaSelect(getDefaultOficialGuardiaLabel());
+
+    btnManageOficialesGuardia?.addEventListener('click', () => {
+      editingOficialGuardiaIdx = -1;
+      renderOficialesGuardiaModalList();
+      if (oficialesGuardiaModal) {
+        openModal(oficialesGuardiaModal);
+      }
+    });
+
+    function addFuncionarioFromInput() {
+      const grado = String(newOficialGuardiaGrado?.value || '').trim();
+      const nombre = String(newOficialGuardiaNombre?.value || '').trim();
+      if (!grado && !nombre) {
+        newOficialGuardiaGrado?.focus();
+        return;
+      }
+      const entry = { grado, nombre };
+      const label = formatOficialGuardiaLabel(entry);
+      const list = getOficialesGuardiaList();
+      const exists = list.some((it) => cleanVal(formatOficialGuardiaLabel(it)) === cleanVal(label));
+      if (!exists) {
+        list.push(entry);
+        setOficialesGuardiaList(list);
+      }
+      if (newOficialGuardiaGrado) newOficialGuardiaGrado.value = '';
+      if (newOficialGuardiaNombre) newOficialGuardiaNombre.value = '';
+      editingOficialGuardiaIdx = -1;
+      renderOficialGuardiaSelect(label);
+      renderOficialesGuardiaModalList();
+      saveFormToStorage();
+      showToast(`Funcionario agregado: ${label}`);
+      newOficialGuardiaGrado?.focus();
+    }
+
+    [newOficialGuardiaGrado, newOficialGuardiaNombre].forEach((inp) => {
+      inp?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addFuncionarioFromInput();
+        }
+      });
+    });
+    btnAddOficialGuardia?.addEventListener('click', addFuncionarioFromInput);
+
+    btnResetOficialesGuardia?.addEventListener('click', () => {
+      if (!window.confirm('¿Restaurar el listado oficial de los 18 funcionarios?')) return;
+      const fresh = DEFAULT_OFICIALES_GUARDIA.map((o) => ({ ...o }));
+      setOficialesGuardiaList(fresh);
+      editingOficialGuardiaIdx = -1;
+      renderOficialGuardiaSelect(getDefaultOficialGuardiaLabel());
+      renderOficialesGuardiaModalList();
+      saveFormToStorage();
+      showToast('Listado oficial de funcionarios restaurado');
+    });
+
+    function saveRowEdit(idx) {
+      const list = getOficialesGuardiaList();
+      if (idx < 0 || idx >= list.length) return;
+      const oldLabel = formatOficialGuardiaLabel(list[idx]);
+      const gEl = document.getElementById(`editGuardiaGrado_${idx}`);
+      const nEl = document.getElementById(`editGuardiaNombre_${idx}`);
+      const grado = String(gEl?.value || '').trim();
+      const nombre = String(nEl?.value || '').trim();
+      if (!grado && !nombre) {
+        showToast('Ingresa al menos grado o nombre');
+        return;
+      }
+      const wasSelected = cleanVal(oficialGuardiaEl?.value) === cleanVal(oldLabel);
+      list[idx] = { grado, nombre };
+      setOficialesGuardiaList(list);
+      const newLabel = formatOficialGuardiaLabel(list[idx]);
+      editingOficialGuardiaIdx = -1;
+      renderOficialGuardiaSelect(wasSelected ? newLabel : oficialGuardiaEl?.value);
+      renderOficialesGuardiaModalList();
+      saveFormToStorage();
+      showToast('Funcionario actualizado');
+    }
+
+    oficialesGuardiaList?.addEventListener('keydown', (e) => {
+      if (editingOficialGuardiaIdx < 0) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveRowEdit(editingOficialGuardiaIdx);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        editingOficialGuardiaIdx = -1;
+        renderOficialesGuardiaModalList();
+      }
+    });
+
+    oficialesGuardiaList?.addEventListener('click', (e) => {
+      const saveBtn = e.target.closest('[data-guardia-save]');
+      if (saveBtn) {
+        saveRowEdit(parseInt(saveBtn.getAttribute('data-guardia-save'), 10));
+        return;
+      }
+      const cancelBtn = e.target.closest('[data-guardia-cancel]');
+      if (cancelBtn) {
+        editingOficialGuardiaIdx = -1;
+        renderOficialesGuardiaModalList();
+        return;
+      }
+      const editBtn = e.target.closest('[data-guardia-edit]');
+      if (editBtn) {
+        const idx = parseInt(editBtn.getAttribute('data-guardia-edit'), 10);
+        editingOficialGuardiaIdx = idx;
+        renderOficialesGuardiaModalList();
+        const gInp = document.getElementById(`editGuardiaGrado_${idx}`);
+        gInp?.focus();
+        gInp?.select();
+        return;
+      }
+      const delBtn = e.target.closest('[data-guardia-del]');
+      if (delBtn) {
+        const idx = parseInt(delBtn.getAttribute('data-guardia-del'), 10);
+        const list = getOficialesGuardiaList();
+        if (idx >= 0 && idx < list.length) {
+          const removedLabel = formatOficialGuardiaLabel(list.splice(idx, 1)[0]);
+          setOficialesGuardiaList(list);
+          editingOficialGuardiaIdx = -1;
+          const nextVal = cleanVal(oficialGuardiaEl?.value) === cleanVal(removedLabel) ? '' : oficialGuardiaEl?.value;
+          renderOficialGuardiaSelect(nextVal);
+          renderOficialesGuardiaModalList();
+          saveFormToStorage();
+          showToast('Funcionario eliminado de la lista');
+        }
+        return;
+      }
+      const pickEl = e.target.closest('[data-guardia-pick]');
+      if (pickEl) {
+        const idx = parseInt(pickEl.getAttribute('data-guardia-pick'), 10);
+        const list = getOficialesGuardiaList();
+        if (idx >= 0 && idx < list.length) {
+          const picked = formatOficialGuardiaLabel(list[idx]);
+          renderOficialGuardiaSelect(picked);
+          saveFormToStorage();
+          closeModal(oficialesGuardiaModal);
+          showToast(`Oficial de Guardia: ${picked}`);
+        }
+      }
+    });
   }
 
   function updateSaveStatus(text) {
@@ -510,7 +900,11 @@
     const data = {};
     FIELD_IDS.forEach((id) => {
       const el = document.getElementById(id);
-      data[id] = el ? cleanVal(el.value) : '';
+      if (id === 'oficialGuardia') {
+        data[id] = el ? String(el.value || '').trim() : '';
+      } else {
+        data[id] = el ? cleanVal(el.value) : '';
+      }
     });
     data.tipoIngreso = getTipoIngreso(data);
     data.cedulaIdentidad = formatRutValue(data.cedulaIdentidad);
@@ -567,6 +961,9 @@
           }
         } else if (id === 'fechaOrden') {
           el.value = formatFechaOrdenCorta(normalized[id]);
+        } else if (id === 'oficialGuardia') {
+          const val = String(normalized[id] || '').trim();
+          renderOficialGuardiaSelect(val || getDefaultOficialGuardiaLabel());
         } else {
           el.value = typeof normalized[id] === 'string' ? toUpper(normalized[id]) : '';
         }
@@ -1109,7 +1506,7 @@
 
     // 1. Encabezado izquierdo + Anexo Nº derecho
     const instTxt = 'POLICÍA DE INVESTIGACIONES DE CHILE';
-    const unitTxt = 'Brigada de Investigación Criminal San Javier';
+    const unitTxt = sanitizeWinAnsi(getUnitTitle());
     const instW = measurePt(instTxt, 9.8, true);
     const unitW = measurePt(unitTxt, 9.1, false);
     ops.push({ type: 'text', x: marginL, y, size: 9.8, bold: true, text: instTxt });
@@ -1767,7 +2164,7 @@
 
     // 1. Encabezado izquierdo + ANEXO Nº derecho
     const instTxt = 'POLICÍA DE INVESTIGACIONES DE CHILE';
-    const unitTxt = 'Brigada Investigación Criminal San Javier';
+    const unitTxt = sanitizeWinAnsi(getUnitTitle());
     const instW = measurePt(instTxt, 9.8, true);
     const unitW = measurePt(unitTxt, 9, false);
     ops.push({ type: 'text', x: marginL, y, size: 9.8, bold: true, text: instTxt });
@@ -2766,7 +3163,7 @@
 
     // 1. Encabezado institucional
     const instTxt = 'POLICÍA DE INVESTIGACIONES DE CHILE';
-    const unitTxt = 'Brigada Investigación Criminal San Javier';
+    const unitTxt = sanitizeWinAnsi(getUnitTitle());
     const instW = measurePt(instTxt, 11, true);
     const unitW = measurePt(unitTxt, 9.4, true);
     ops.push({ type: 'text', x: marginL, y, size: 11, bold: true, text: instTxt });
@@ -4357,7 +4754,7 @@
 
     // 1. Encabezado Institucional + ANEXO Nº
     const instTxt = 'POLICÍA DE INVESTIGACIONES DE CHILE';
-    const unitTxt = sanitizeWinAnsi(snap.unidadHeader || 'Brigada Investigación Criminal San Javier');
+    const unitTxt = sanitizeWinAnsi(snap.unidadHeader || getUnitTitle());
     const instW = measurePt(instTxt, 9.8, true);
     const unitW = measurePt(unitTxt, 9.2, false);
     const hdrW = Math.max(instW, unitW);
@@ -4769,7 +5166,7 @@
   }
 
   function hasMeaningfulData(data) {
-    const ignore = new Set(['tipoIngreso', 'sexoInforme', 'fechaDia', 'fechaMes', 'fechaAnio', 'horaHH', 'horaMM']);
+    const ignore = new Set(['tipoIngreso', 'sexoInforme', 'oficialGuardia', 'fechaDia', 'fechaMes', 'fechaAnio', 'horaHH', 'horaMM']);
     return FIELD_IDS.some((id) => !ignore.has(id) && cleanVal(data[id]) !== '');
   }
 
@@ -4857,7 +5254,8 @@
             d.ruc,
             d.rit,
             d.tribunal,
-            d.detenidoPor
+            d.detenidoPor,
+            d.oficialGuardia
           ].map(cleanVal).join(' ');
           return haystack.includes(q);
         })
@@ -4890,7 +5288,7 @@
             <span class="type-pill ${pillClass}">${escapeHtml(tipo)}</span>
           </div>
           <div class="history-meta">
-            INFOPOL: <strong>${infopol}</strong> · Fecha: ${escapeHtml(fechaDoc)}<br/>
+            INFOPOL: <strong>${infopol}</strong> · Fecha: ${escapeHtml(fechaDoc)}${String(d.oficialGuardia || '').trim() ? `<br/>Of. Guardia: <strong>${escapeHtml(String(d.oficialGuardia).trim())}</strong>` : ''}<br/>
             Guardado: ${escapeHtml(formatDateTimeShort(item.updatedAt || item.savedAt))}
           </div>
           <div class="history-actions">
@@ -5236,7 +5634,7 @@
 
     const lines = [
       '*POLICIA DE INVESTIGACIONES DE CHILE*',
-      '*Brigada de Investigación Criminal San Javier*',
+      `*${getUnitTitle()}*`,
       '',
       `INFOPOL: ${d.infopol}`,
       `Remisoria: ${d.remisoria}`,
@@ -5427,7 +5825,7 @@
     y += 30;
 
     ctx.font = '21px Arial, Helvetica, sans-serif';
-    const brigadaText = 'Brigada de Investigación Criminal San Javier';
+    const brigadaText = getUnitTitle();
     const brigadaX = marginX + 26;
     ctx.fillText(brigadaText, brigadaX, y);
     const brigadaW = ctx.measureText(brigadaText).width;
@@ -5758,7 +6156,7 @@
     ops.push({ type: 'text', x: marginX, y, size: 11.5, bold: false, text: 'POLICIA DE INVESTIGACIONES DE CHILE' });
     y += 14.5;
 
-    const brigadaText = 'Brigada de Investigación Criminal San Javier';
+    const brigadaText = sanitizeWinAnsi(getUnitTitle());
     const brigadaX = marginX + 12;
     const brigadaW = measurePt(brigadaText, 10, false);
     ops.push({ type: 'text', x: brigadaX, y, size: 10, bold: false, text: brigadaText });
@@ -6034,7 +6432,7 @@
     printDocument.innerHTML = `
       <div class="p-header">
         <div class="p-inst">POLICIA DE INVESTIGACIONES DE CHILE</div>
-        <div class="p-unit"><span>Brigada de Investigación Criminal San Javier</span></div>
+        <div class="p-unit"><span>${escapeHtml(getUnitTitle())}</span></div>
       </div>
 
       <div class="p-meta-right">
@@ -6891,7 +7289,7 @@
   function closeModal(modal) {
     if (!modal) return;
     modal.classList.add('hidden');
-    const anyOpen = [shareModal, informeArrestadoModal, reporteDetenidoModal, previewModal, historyModal, actasMenuModal, actaSigModal, photoCropModal, intimacionOverlay, actaOverlay, saludOverlay, vestimentaOverlay, entregaOverlay]
+    const anyOpen = [shareModal, informeArrestadoModal, reporteDetenidoModal, oficialesGuardiaModal, previewModal, historyModal, actasMenuModal, actaSigModal, photoCropModal, intimacionOverlay, actaOverlay, saludOverlay, vestimentaOverlay, entregaOverlay]
       .filter(Boolean)
       .some((m) => !m.classList.contains('hidden'));
     if (!anyOpen) {
@@ -7005,7 +7403,7 @@
         el.textContent = '';
       });
     }
-    if (intimEl.unidadHeader) intimEl.unidadHeader.textContent = 'Brigada Investigación Criminal San Javier';
+    if (intimEl.unidadHeader) intimEl.unidadHeader.textContent = getUnitTitle();
     if (intimEl.ciudad) intimEl.ciudad.textContent = 'San Javier';
     setIntimDepState('select', '');
     setIntimFormaState('select', '');
@@ -7035,7 +7433,7 @@
         el.textContent = '';
       });
     }
-    if (vestEl.unidadHeader) vestEl.unidadHeader.textContent = 'Brigada de Investigación Criminal San Javier';
+    if (vestEl.unidadHeader) vestEl.unidadHeader.textContent = getUnitTitle();
     if (vestEl.b1Ciudad) vestEl.b1Ciudad.textContent = 'SAN JAVIER';
     if (vestEl.b1Dependencias) vestEl.b1Dependencias.textContent = 'BICRIM SAN JAVIER';
     if (vestEl.b2CiudadLugar) vestEl.b2CiudadLugar.textContent = 'SAN JAVIER, BICRIM SAN JAVIER';
@@ -7130,6 +7528,7 @@
       activeRecordId = null;
       form.reset();
       tipoIngresoEl.value = 'DETENIDO';
+      renderOficialGuardiaSelect(getDefaultOficialGuardiaLabel());
       const destEl = document.getElementById('destinoTraslado');
       if (destEl) destEl.value = '';
       const destOtroEl = document.getElementById('destinoTrasladoOtro');
@@ -7193,6 +7592,8 @@
   }
 
   // ==================== INICIALIZACIÓN ====================
+  initBrandUnitEditor();
+  initOficialesGuardiaManager();
   initSignaturePad();
   bindUppercaseAndSave();
   loadFormFromStorage();

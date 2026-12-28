@@ -29,7 +29,20 @@
           </div>
           <div class="brand-text">
             <span class="brand-inst">POLICÍA DE INVESTIGACIONES DE CHILE</span>
-            <h1 class="brand-unit">Brigada de Investigación Criminal San Javier</h1>
+            <div class="brand-unit-row" id="brandUnitView">
+              <h1 class="brand-unit" id="brandUnitTitle">Brigada de Investigación Criminal San Javier</h1>
+              <button type="button" id="btnEditBrandUnit" class="brand-edit-btn" title="Editar nombre de la unidad" aria-label="Editar nombre de la unidad">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9"/>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="brand-unit-edit hidden" id="brandUnitEdit">
+              <input type="text" id="brandUnitInput" class="brand-unit-input" aria-label="Nombre de la unidad" placeholder="Brigada de Investigación Criminal..." autocomplete="off" />
+              <button type="button" id="btnSaveBrandUnit" class="brand-edit-action brand-edit-save" title="Guardar y fijar" aria-label="Guardar">✓</button>
+              <button type="button" id="btnCancelBrandUnit" class="brand-edit-action brand-edit-cancel" title="Cancelar" aria-label="Cancelar">✕</button>
+            </div>
           </div>
         </div>
         <div class="header-actions">
@@ -65,7 +78,7 @@
         </div>
       </div>
 
-      <!-- Banner del título con desplegable DETENIDO / ARRESTADO -->
+      <!-- Banner del título con desplegable DETENIDO / ARRESTADO + Oficial de Guardia (solo registro interno) -->
       <div class="doc-banner">
         <div class="doc-title-row">
           <label for="tipoIngreso" class="doc-title">GUÍA DE INGRESO DE</label>
@@ -73,6 +86,15 @@
             <option value="DETENIDO">DETENIDO</option>
             <option value="ARRESTADO">ARRESTADO</option>
           </select>
+        </div>
+        <div class="doc-guardia-row" title="Registro interno: no aparece en ninguna guía ni acta">
+          <label for="oficialGuardia" class="doc-guardia-lbl">OFICIAL DE GUARDIA</label>
+          <div class="doc-guardia-ctrl">
+            <select id="oficialGuardia" name="oficialGuardia" class="guardia-select" aria-label="Oficial de Guardia (solo registro)">
+              <option value="">SELECCIONAR FUNCIONARIO</option>
+            </select>
+            <button type="button" id="btnManageOficialesGuardia" class="guardia-manage-btn" title="Editar grados, nombres o agregar funcionarios" aria-label="Editar lista de funcionarios">✎</button>
+          </div>
         </div>
       </div>
     </header>
@@ -776,7 +798,7 @@
             <div class="acta-doc-header">
               <div class="acta-doc-header-left">
                 <div class="acta-doc-inst">POLICÍA DE INVESTIGACIONES DE CHILE</div>
-                <div class="acta-doc-unit">Brigada de Investigación Criminal San Javier</div>
+                <div class="acta-doc-unit" id="actaUnitHeader">Brigada de Investigación Criminal San Javier</div>
               </div>
               <div class="acta-doc-header-right">
                 Anexo Nº<span class="acta-anexo-line acta-editable" id="actaAnexo" contenteditable="true" role="textbox" spellcheck="false" title="Toque para escribir el Anexo"></span>/
@@ -1191,7 +1213,7 @@
             <div class="acta-doc-header">
               <div class="acta-doc-header-left">
                 <div class="acta-doc-inst">POLICÍA DE INVESTIGACIONES DE CHILE</div>
-                <div class="acta-doc-unit">Brigada Investigación Criminal San Javier</div>
+                <div class="acta-doc-unit" id="saludUnitHeader">Brigada de Investigación Criminal San Javier</div>
               </div>
               <div class="acta-doc-header-right">
                 <strong>ANEXO Nº</strong><span class="acta-anexo-line acta-editable" id="saludAnexo" contenteditable="true" role="textbox" spellcheck="false" title="Toque para escribir el Anexo"></span>/
@@ -1853,7 +1875,7 @@
             <div class="entrega-header">
               <div class="entrega-header-block">
                 <div class="entrega-inst">POLICÍA DE INVESTIGACIONES DE CHILE</div>
-                <div class="entrega-unit">Brigada Investigación Criminal San Javier</div>
+                <div class="entrega-unit" id="entregaUnitHeader">Brigada de Investigación Criminal San Javier</div>
               </div>
             </div>
 
@@ -2141,6 +2163,31 @@
       <div class="acta-sig-modal-actions">
         <button type="button" id="btnCancelPhotoCrop" class="btn btn-secondary" style="background:#e2e8f0;color:#000000;">Cancelar</button>
         <button type="button" id="btnApplyPhotoCrop" class="btn btn-whatsapp">Aplicar Foto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL GESTIÓN FUNCIONARIOS (OFICIAL DE GUARDIA) ======================== -->
+  <div id="oficialesGuardiaModal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="oficialesGuardiaTitle">
+    <div class="modal-backdrop" data-close-modal="oficialesGuardiaModal"></div>
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <h3 id="oficialesGuardiaTitle">Oficial de Guardia — Funcionarios</h3>
+        <button type="button" class="close-btn" data-close-modal="oficialesGuardiaModal" aria-label="Cerrar">&times;</button>
+      </div>
+      <p class="modal-subtitle">Solo para registro interno en la app y el historial. <strong>No aparece en ninguna guía, PDF, WhatsApp ni acta.</strong></p>
+
+      <div class="guardia-add-row">
+        <input type="text" id="newOficialGuardiaGrado" class="guardia-grado-inp" placeholder="GRADO (EJ: SUBCOMISARIO)" />
+        <input type="text" id="newOficialGuardiaNombre" class="guardia-nombre-inp" placeholder="NOMBRE Y APELLIDOS" />
+        <button type="button" id="btnAddOficialGuardia" class="btn btn-whatsapp guardia-add-btn">+ Agregar</button>
+      </div>
+
+      <div id="oficialesGuardiaList" class="guardia-list" aria-live="polite"></div>
+
+      <div class="guardia-footer">
+        <button type="button" id="btnResetOficialesGuardia" class="chip-btn">↺ Restaurar listado oficial (18)</button>
       </div>
     </div>
   </div>

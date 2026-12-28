@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Descargar Ícono de Escritorio (.ICO) — Guía de Ingreso BICRIM San Javier</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(145deg, #071529 0%, #102a52 100%);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 530px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 18px;
+      padding: 24px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.18rem;
+      color: #0b1f3a;
+    }
+    .sub {
+      margin: 0 0 16px;
+      font-size: 0.86rem;
+      color: #475569;
+    }
+    .preview-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background: repeating-conic-gradient(#e2e8f0 0% 25%, #f8fafc 0% 50%) 50% / 18px 18px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    canvas#previewMain {
+      width: 128px;
+      height: 128px;
+      display: block;
+    }
+    .mini-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .mini-stack span {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #334155;
+    }
+    .color-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .color-label {
+      width: 100%;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 2px;
+    }
+    .swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #94a3b8;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .swatch.active {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 2.5px #0b1f3a;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 15px;
+    }
+    .btn, .file-label {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 11px;
+      border: none;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active, .file-label:active { transform: scale(0.98); }
+    .btn-ico {
+      background: linear-gradient(135deg, #c61c1c 0%, #991212 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(153, 18, 18, 0.28);
+    }
+    .btn-png {
+      background: #e2e8f0;
+      color: #0b1f3a;
+    }
+    .file-label {
+      background: #f8fafc;
+      color: #334155;
+      border: 1.5px dashed #94a3b8;
+      font-size: 0.81rem;
+      padding: 9px 12px;
+    }
+    input[type="file"] { display: none; }
+    .steps {
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      line-height: 1.48;
+      color: #1e293b;
+    }
+    .steps strong { color: #0b1f3a; }
+    .steps ol { margin: 6px 0 0; padding-left: 18px; }
+    .steps li { margin-bottom: 4px; }
+    .status {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #15803d;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Ícono Circular — Detenido Esposado</h1>
+    <p class="sub">Formato oficial Windows <strong>.ICO</strong> (circular con fondo transparente fuera del círculo)</p>
+
+    <div class="preview-wrap">
+      <canvas id="previewMain" width="256" height="256"></canvas>
+      <div class="mini-stack">
+        <canvas id="preview48" width="48" height="48"></canvas>
+        <span>48 × 48 (Escritorio)</span>
+        <canvas id="preview32" width="32" height="32"></canvas>
+        <span>32 × 32 (Barra)</span>
+      </div>
+    </div>
+
+    <div class="color-bar" id="colorBar">
+      <div class="color-label">Elige el color del círculo:</div>
+      <button type="button" class="swatch active" title="Rojo Carmesí" style="background:#c61c1c" data-c1="#e02424" data-c2="#c61c1c" data-c3="#991212" data-cut="#b91919"></button>
+      <button type="button" class="swatch" title="Naranjo Intenso" style="background:#ea580c" data-c1="#f97316" data-c2="#ea580c" data-c3="#b43c04" data-cut="#d84d08"></button>
+      <button type="button" class="swatch" title="Azul Marino PDI" style="background:#0f2d56" data-c1="#1d4b86" data-c2="#0f2d56" data-c3="#071933" data-cut="#0c264a"></button>
+      <button type="button" class="swatch" title="Verde Esmeralda" style="background:#15803d" data-c1="#22c55e" data-c2="#15803d" data-c3="#0d5729" data-cut="#137136"></button>
+      <button type="button" class="swatch" title="Morado Oscuro" style="background:#7e22ce" data-c1="#9333ea" data-c2="#7e22ce" data-c3="#581c87" data-cut="#701eb8"></button>
+      <button type="button" class="swatch" title="Grafito Oscuro" style="background:#334155" data-c1="#475569" data-c2="#334155" data-c3="#1e293b" data-cut="#2b3749"></button>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-ico" id="btnDownloadIco">⬇️ Descargar Ícono Windows (.ico)</button>
+      <button type="button" class="btn btn-png" id="btnDownloadPng">🖼️ Descargar Imagen PNG (512×512)</button>
+      <label class="file-label" for="customImgInput">
+        ✨ Opcional: cargar la imagen JPG generada y recortarla en círculo transparente (.ico)
+        <input type="file" id="customImgInput" accept="image/*" />
+      </label>
+    </div>
+
+    <div class="steps">
+      <strong>Cómo aplicarlo a tu acceso directo del Escritorio:</strong>
+      <ol>
+        <li>Elige el color que prefieras arriba y presiona <strong>Descargar Ícono Windows (.ico)</strong>.</li>
+        <li>Guarda <code>guia-ingreso-bicrim.ico</code> en una carpeta fija.</li>
+        <li>En tu Escritorio: <strong>clic derecho en el acceso directo → Propiedades → Cambiar icono... → Examinar...</strong> → selecciona <code>guia-ingreso-bicrim.ico</code> → <strong>Aceptar</strong>.</li>
+      </ol>
+    </div>
+
+    <div class="status" id="statusMsg"></div>
+  </div>
+
+  <script>
+    function buildIconSvg(c1, c2, c3, cut) {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="bgCircle" x1="0.2" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="55%" stop-color="${c2}"/>
+            <stop offset="100%" stop-color="${c3}"/>
+          </linearGradient>
+        </defs>
+        <circle cx="256" cy="256" r="240" fill="url(#bgCircle)"/>
+        <circle cx="256" cy="256" r="236" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.14"/>
+        <circle cx="288" cy="140" r="32" fill="#ffffff"/>
+        <path d="M266 196 L284 242 L328 266" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M214 292 L228 338 L184 402" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M244 176 C206 184 190 236 196 286 C199 306 218 318 238 312 C256 306 264 268 272 222 C276 196 266 172 244 176 Z" fill="#ffffff"/>
+        <path d="M216 284 L268 334 L280 402" fill="none" stroke="${cut}" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M216 284 L268 334 L280 402" fill="none" stroke="#ffffff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="222" cy="286" r="22" fill="#ffffff"/>
+        <path d="M246 198 L260 256 L308 290" fill="none" stroke="${cut}" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M246 198 L260 256 L308 290" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(316 260) rotate(-42)">
+          <ellipse cx="0" cy="0" rx="17" ry="12" fill="${cut}" stroke="#ffffff" stroke-width="6.5"/>
+        </g>
+        <g transform="translate(296 284) rotate(-42)">
+          <ellipse cx="0" cy="0" rx="17" ry="12" fill="${cut}" stroke="#ffffff" stroke-width="6.5"/>
+        </g>
+        <line x1="303" y1="275" x2="309" y2="268" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    const masterCanvas = document.createElement('canvas');
+    masterCanvas.width = 512;
+    masterCanvas.height = 512;
+    const masterCtx = masterCanvas.getContext('2d');
+
+    function updatePreviews() {
+      [
+        { id: 'previewMain', size: 256 },
+        { id: 'preview48', size: 48 },
+        { id: 'preview32', size: 32 }
+      ].forEach(({ id, size }) => {
+        const c = document.getElementById(id);
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, size, size);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(masterCanvas, 0, 0, size, size);
+      });
+    }
+
+    function renderColoredSvg(c1, c2, c3, cut) {
+      const svg = buildIconSvg(c1, c2, c3, cut);
+      const img = new Image();
+      img.onload = () => {
+        masterCtx.clearRect(0, 0, 512, 512);
+        masterCtx.drawImage(img, 0, 0, 512, 512);
+        updatePreviews();
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    document.querySelectorAll('.swatch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.swatch').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderColoredSvg(btn.dataset.c1, btn.dataset.c2, btn.dataset.c3, btn.dataset.cut);
+        document.getElementById('statusMsg').textContent = '';
+      });
+    });
+
+    function renderSizePngBytes(size) {
+      return new Promise((resolve) => {
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(masterCanvas, 0, 0, size, size);
+        c.toBlob(async (blob) => {
+          const buf = await blob.arrayBuffer();
+          resolve(new Uint8Array(buf));
+        }, 'image/png');
+      });
+    }
+
+    async function buildWindowsIcoBlob() {
+      const sizes = [256, 128, 64, 48, 32, 16];
+      const images = [];
+      for (const s of sizes) {
+        images.push({ size: s, bytes: await renderSizePngBytes(s) });
+      }
+
+      const count = images.length;
+      const headerSize = 6 + count * 16;
+      const totalSize = headerSize + images.reduce((acc, im) => acc + im.bytes.length, 0);
+      const out = new Uint8Array(totalSize);
+      const view = new DataView(out.buffer);
+
+      view.setUint16(0, 0, true);
+      view.setUint16(2, 1, true);
+      view.setUint16(4, count, true);
+
+      let offset = headerSize;
+      images.forEach((im, idx) => {
+        const dirPos = 6 + idx * 16;
+        const dim = im.size >= 256 ? 0 : im.size;
+        view.setUint8(dirPos + 0, dim);
+        view.setUint8(dirPos + 1, dim);
+        view.setUint8(dirPos + 2, 0);
+        view.setUint8(dirPos + 3, 0);
+        view.setUint16(dirPos + 4, 1, true);
+        view.setUint16(dirPos + 6, 32, true);
+        view.setUint32(dirPos + 8, im.bytes.length, true);
+        view.setUint32(dirPos + 12, offset, true);
+        out.set(im.bytes, offset);
+        offset += im.bytes.length;
+      });
+
+      return new Blob([out], { type: 'image/x-icon' });
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    document.getElementById('btnDownloadIco').addEventListener('click', async () => {
+      const blob = await buildWindowsIcoBlob();
+      downloadBlob(blob, 'guia-ingreso-bicrim.ico');
+      document.getElementById('statusMsg').textContent = '✅ Ícono guía-ingreso-bicrim.ico descargado correctamente.';
+    });
+
+    document.getElementById('btnDownloadPng').addEventListener('click', () => {
+      masterCanvas.toBlob((blob) => {
+        downloadBlob(blob, 'guia-ingreso-bicrim.png');
+        document.getElementById('statusMsg').textContent = '✅ Imagen guía-ingreso-bicrim.png descargada.';
+      }, 'image/png');
+    });
+
+    document.getElementById('customImgInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const tmp = document.createElement('canvas');
+          tmp.width = img.width;
+          tmp.height = img.height;
+          const tctx = tmp.getContext('2d');
+          tctx.drawImage(img, 0, 0);
+          const data = tctx.getImageData(0, 0, tmp.width, tmp.height).data;
+          let minX = tmp.width, minY = tmp.height, maxX = 0, maxY = 0;
+          for (let y = 0; y < tmp.height; y += 2) {
+            for (let x = 0; x < tmp.width; x += 2) {
+              const i = (y * tmp.width + x) * 4;
+              if (data[i + 3] > 20 && (data[i] < 242 || data[i + 1] < 242 || data[i + 2] < 242)) {
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+          const sx = maxX > minX ? Math.max(0, minX) : 0;
+          const sy = maxY > minY ? Math.max(0, minY) : 0;
+          const sw = maxX > minX ? Math.min(tmp.width - sx, maxX - minX) : tmp.width;
+          const sh = maxY > minY ? Math.min(tmp.height - sy, maxY - minY) : tmp.height;
+
+          masterCtx.clearRect(0, 0, 512, 512);
+          masterCtx.save();
+          masterCtx.beginPath();
+          masterCtx.arc(256, 256, 240, 0, Math.PI * 2);
+          masterCtx.closePath();
+          masterCtx.clip();
+          masterCtx.drawImage(img, sx, sy, sw, sh, 16, 16, 480, 480);
+          masterCtx.restore();
+          updatePreviews();
+          document.getElementById('statusMsg').textContent = '✨ Imagen recortada en círculo transparente. Haz clic en Descargar Ícono Windows (.ico).';
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Inicializar en Rojo Carmesí
+    renderColoredSvg('#e02424', '#c61c1c', '#991212', '#b91919');
+  </script>
+</body>
+</html>

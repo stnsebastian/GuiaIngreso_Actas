@@ -1,26 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0b1f3a"/>
-      <stop offset="100%" stop-color="#173866"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#e3c068"/>
-      <stop offset="100%" stop-color="#b98e32"/>
+    <linearGradient id="bgCircle" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#e02424"/>
+      <stop offset="55%" stop-color="#c61c1c"/>
+      <stop offset="100%" stop-color="#991212"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <g transform="translate(56,56) scale(0.78)">
-    <path d="M156 108h144l68 68v228a20 20 0 0 1-20 20H156a20 20 0 0 1-20-20V128a20 20 0 0 1 20-20z" fill="#ffffff" opacity="0.96"/>
-    <path d="M300 108v48a20 20 0 0 0 20 20h48z" fill="#d9e2ef"/>
-    <rect x="164" y="148" width="110" height="14" rx="7" fill="url(#gold)"/>
-    <rect x="164" y="196" width="176" height="12" rx="6" fill="#0b1f3a" opacity="0.85"/>
-    <rect x="164" y="230" width="146" height="10" rx="5" fill="#4b6484" opacity="0.65"/>
-    <rect x="164" y="260" width="176" height="10" rx="5" fill="#4b6484" opacity="0.65"/>
-    <rect x="164" y="290" width="132" height="10" rx="5" fill="#4b6484" opacity="0.65"/>
-    <rect x="164" y="320" width="160" height="10" rx="5" fill="#4b6484" opacity="0.65"/>
-    <circle cx="352" cy="356" r="68" fill="#0b1f3a" stroke="url(#gold)" stroke-width="8"/>
-    <path d="M352 316l34 14v24c0 24-14 42-34 50-20-8-34-26-34-50v-24l34-14z" fill="url(#gold)"/>
-    <path d="M339 357l9 9 19-20" fill="none" stroke="#0b1f3a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect width="512" height="512" fill="url(#bgCircle)"/>
+  <g transform="translate(46 46) scale(0.82)">
+    <circle cx="288" cy="140" r="32" fill="#ffffff"/>
+    <path d="M266 196 L284 242 L328 266" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M214 292 L228 338 L184 402" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M244 176 C206 184 190 236 196 286 C199 306 218 318 238 312 C256 306 264 268 272 222 C276 196 266 172 244 176 Z" fill="#ffffff"/>
+    <path d="M216 284 L268 334 L280 402" fill="none" stroke="#b91919" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M216 284 L268 334 L280 402" fill="none" stroke="#ffffff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="222" cy="286" r="22" fill="#ffffff"/>
+    <path d="M246 198 L260 256 L308 290" fill="none" stroke="#b91919" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M246 198 L260 256 L308 290" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(316 260) rotate(-42)">
+      <ellipse cx="0" cy="0" rx="17" ry="12" fill="#b91919" stroke="#ffffff" stroke-width="6.5"/>
+    </g>
+    <g transform="translate(296 284) rotate(-42)">
+      <ellipse cx="0" cy="0" rx="17" ry="12" fill="#b91919" stroke="#ffffff" stroke-width="6.5"/>
+    </g>
+    <line x1="303" y1="275" x2="309" y2="268" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round"/>
   </g>
 </svg>
